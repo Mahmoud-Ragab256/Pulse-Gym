@@ -21,6 +21,11 @@ export function Workout({
   useEffect(() => {
     const s = localStorage.getItem(key)
     if (s) S(JSON.parse(s))
+    else if (!plan) {
+      const chosen = new URLSearchParams(location.search).get('exercise')
+      if (exercises.some((e) => e.id === chosen))
+        I([{ exerciseId: chosen, sets: 3, reps: 10, rest: 60, duration: 0 }])
+    }
     const t = setInterval(() => clock(Date.now()), 500)
     return () => clearInterval(t)
   }, [key])

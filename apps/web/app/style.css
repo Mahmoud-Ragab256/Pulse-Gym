@@ -439,3 +439,31 @@ video {
     }
   }
 }
+@media print {
+  body:has(.print-record) * {
+    visibility: hidden;
+  }
+  body:has(.print-record) .print-record,
+  body:has(.print-record) .print-record * {
+    visibility: visible;
+  }
+  .print-record {
+    position: absolute;
+    inset: 0 auto auto 0;
+    background: white;
+    color: black;
+    width: 100%;
+    border: 0;
+  }
+  .print-record button {
+    display: none;
+  }
+}
+.chip[aria-pressed='true'] {
+  background: var(--lime);
+  color: #101210;
+}
+button:active,
+.btn:active {
+  transform: scale(0.98);
+}

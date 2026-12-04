@@ -63,7 +63,26 @@ export function Player({ media }: { media: any }) {
         onError={() => E(true)}
         onWaiting={() => B(true)}
         onPlaying={() => B(false)}
-      />
+      >
+        {media.captions && (
+          <track
+            src={media.captions}
+            kind="captions"
+            srcLang="ar"
+            label="العربية"
+          />
+        )}
+      </video>
+      {media.captions && (
+        <button
+          onClick={() => {
+            const t = ref.current?.textTracks[0]
+            if (t) t.mode = t.mode === 'showing' ? 'hidden' : 'showing'
+          }}
+        >
+          الترجمة
+        </button>
+      )}
       {busy && !error && <p>جارٍ تحميل الفيديو…</p>}
       {error && (
         <button

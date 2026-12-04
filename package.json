@@ -15,7 +15,9 @@
     "test:browser": "node scripts/browser.mjs",
     "lint": "eslint apps",
     "typecheck": "tsc --noEmit -p apps/api && tsc --noEmit -p apps/web",
-    "start": "next start apps/web -p 4271"
+    "start": "next start apps/web -p 4271",
+    "setup:env": "node scripts/setup-env.mjs",
+    "generate": "prisma generate --schema apps/api/prisma/schema.prisma"
   },
   "keywords": [],
   "author": "",
@@ -44,6 +46,7 @@
     "express-rate-limit": "^8.7.5",
     "lucide-react": "^1.87.0",
     "motion": "^15.0.1",
+    "music-metadata": "^13.0.5",
     "next": "^15.5.29",
     "postcss": "^8.5.34",
     "prisma": "^6.19.3",
@@ -60,6 +63,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@next/eslint-plugin-next": "^15.5.29",
     "eslint": "^9.39.5",
     "eslint-plugin-react-hooks": "^5.2.0",
     "prettier": "^3.10.2",

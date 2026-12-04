@@ -12,7 +12,10 @@ import {
 import { FileFieldsInterceptor } from '@nestjs/platform-express'
 import { z } from 'zod'
 import { randomUUID } from 'crypto'
-import { put, remove } from './media-storage'
+import { access } from 'fs/promises'
+import { resolve } from 'path'
+import { parseBuffer } from 'music-metadata'
+import { put, remove, storage } from './media-storage'
 import { db, user, parse, atomic, reject, visible } from './shared'
 const str = z.string().trim().min(1).max(200),
   pos = z.number().int().positive(),
@@ -72,7 +75,15 @@ export class Management {
     @Body() b: any,
   ) {
     await user(r, 'ADMIN')
-    const s = parse(z.object({ name: str, slug, specialty: str }), b)
+    const s = parse(
+      z.object({
+        name: str,
+        slug,
+        specialty: str,
+        bio: z.string().max(2000).optional(),
+      }),
+      b,
+    )
     return db.trainer.upsert({
       where: { id },
       update: s,
@@ -88,6 +99,7 @@ export class Management {
     const s = parse(
       z.object({
         title: str,
+        description: z.string().max(2000).optional(),
         trainerId: str,
         room: str,
         start: z.coerce.date(),
@@ -119,7 +131,15 @@ export class Management {
     await user(r, 'ADMIN')
     return db.gymSettings.update({
       where: { id },
-      data: parse(z.object({ name: str, hours: str, location: str }), b),
+      data: parse(
+        z.object({
+          name: str,
+          hours: str,
+          location: str,
+          contactEmail: z.string().email().optional(),
+        }),
+        b,
+      ),
     })
   }
   @Post('exercises/:id') async exercise(
@@ -141,7 +161,30 @@ export class Management {
       }),
       b,
     )
-    await db.mediaAsset.findUniqueOrThrow({ where: { id: s.mediaId } })
+    const asset = await db.mediaAsset.findUniqueOrThrow({
+      where: { id: s.mediaId },
+    })
+    if (s.published) {
+      for (const reference of [asset.url, asset.poster]) {
+        try {
+          if (reference.startsWith('/api/files/'))
+            await access(resolve(storage, reference.slice(11)))
+          else if (reference.startsWith('/'))
+            await access(resolve('apps/web/public', reference.slice(1)))
+          else if (
+            !(
+              await fetch(reference, {
+                method: 'HEAD',
+                signal: AbortSignal.timeout(8000),
+              })
+            ).ok
+          )
+            throw Error()
+        } catch {
+          reject('الفيديو أو الغلاف غير متاح للنشر')
+        }
+      }
+    }
     return db.exercise.upsert({
       where: { id },
       update: s,
@@ -190,6 +233,18 @@ export class Management {
         p.buffer.subarray(0, 8).toString('hex') === '89504e470d0a1a0a'
     if (!(mp4 || webm) || !(jpg || png))
       throw new BadRequestException('صيغة الملف غير مدعومة')
+    let duration: number
+    try {
+      const metadata = await parseBuffer(v.buffer, v.mimetype)
+      if (
+        !metadata.format.trackInfo?.some((track) => track.type === 1) ||
+        !metadata.format.duration
+      )
+        throw Error()
+      duration = Math.ceil(metadata.format.duration)
+    } catch {
+      throw new BadRequestException('تعذر قراءة مسار الفيديو أو مدته')
+    }
     const stem = randomUUID(),
       vid = stem + (mp4 ? '.mp4' : '.webm'),
       poster = stem + (jpg ? '.jpg' : '.png')
@@ -198,6 +253,7 @@ export class Management {
         posterUrl = await put(poster, p)
       return await db.mediaAsset.create({
         data: {
+          duration,
           creator: meta.creator,
           license: meta.license,
           source: meta.source,

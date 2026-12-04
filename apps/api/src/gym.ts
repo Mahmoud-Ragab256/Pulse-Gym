@@ -182,13 +182,30 @@ export class Gym {
       })) !== ids.length
     )
       reject('تمرين غير متاح')
+    const rows = data.items.map((item, position) => ({
+      exerciseId: item.exerciseId,
+      sets: item.sets,
+      reps: item.reps,
+      rest: item.rest,
+      duration: item.duration,
+      position,
+    }))
     return id === 'new'
       ? db.workoutPlan.create({
-          data: { name: data.name, items: data.items, userId: u.id },
+          data: {
+            name: data.name,
+            items: data.items,
+            userId: u.id,
+            exercises: { create: rows },
+          },
         })
       : db.workoutPlan.update({
           where: { id, userId: u.id },
-          data: { name: data.name, items: data.items },
+          data: {
+            name: data.name,
+            items: data.items,
+            exercises: { deleteMany: {}, create: rows },
+          },
         })
   }
   @Post('archive/:id') async archive(@Req() r: any, @Param('id') id: string) {
@@ -207,15 +224,23 @@ export class Gym {
       plan = await db.workoutPlan.findFirstOrThrow({
         where: { id, userId: u.id },
       })
-    return db.workoutSession.upsert({
-      where: { userId_key: { userId: u.id, key } },
-      create: {
-        userId: u.id,
-        key,
-        snapshot: { name: plan.name, items: plan.items },
-      },
-      update: {},
-    })
+    return atomic((tx) =>
+      tx.workoutSession.upsert({
+        where: { userId_key: { userId: u.id, key } },
+        create: {
+          userId: u.id,
+          key,
+          snapshot: { name: plan.name, items: plan.items },
+          exercises: {
+            create: (plan.items as any[]).map((snapshot, position) => ({
+              position,
+              snapshot,
+            })),
+          },
+        },
+        update: {},
+      }),
+    )
   }
   @Get('staff/overview') async overview(
     @Req() r: any,
@@ -235,14 +260,20 @@ export class Gym {
         where: { ...where, role: 'MEMBER' },
         select: safe,
         take: 30,
-        skip: Math.max(0, Number(page) - 1) * 30,
+        skip:
+          (parse(z.coerce.number().int().min(1).max(100000), page) - 1) * 30,
       }),
       db.membership.findMany({
         include: { user: { select: safe } },
         orderBy: { createdAt: 'desc' },
-        take: 250,
+        take: 30,
+        skip: (Number(page) - 1) * 30,
       }),
-      db.paymentRecord.findMany({ orderBy: { createdAt: 'desc' }, take: 250 }),
+      db.paymentRecord.findMany({
+        orderBy: { createdAt: 'desc' },
+        take: 30,
+        skip: (Number(page) - 1) * 30,
+      }),
       db.attendance.findMany({
         include: { user: { select: safe } },
         orderBy: { createdAt: 'desc' },
@@ -310,12 +341,23 @@ export class Gym {
         (action === 'resume' && m.status !== 'Frozen')
       )
         reject('الحالة غير مناسبة')
+      const extensionDays =
+        action === 'resume'
+          ? parse(z.number().int().min(0).max(365), b.extensionDays ?? 0)
+          : 0
+      if (action === 'freeze')
+        await tx.membershipFreezePeriod.create({ data: { membershipId: id } })
+      if (action === 'resume')
+        await tx.membershipFreezePeriod.updateMany({
+          where: { membershipId: id, end: null },
+          data: { end: new Date(), extensionDays },
+        })
       await tx.auditEvent.create({
         data: {
           staffId: u.id,
           action,
           recordId: id,
-          details: { previous: m.status, extensionDays: 0 },
+          details: { previous: m.status, extensionDays },
         },
       })
       return visible(
@@ -327,6 +369,9 @@ export class Gym {
               : action === 'revoke'
                 ? { qrHash: null, qrEncrypted: null }
                 : {
+                    ...(extensionDays && m.end
+                      ? { end: new Date(+m.end + extensionDays * 86400000) }
+                      : {}),
                     status:
                       action === 'freeze'
                         ? 'Frozen'
@@ -338,7 +383,7 @@ export class Gym {
       )
     })
   }
-  private async resolve(tx: any, b: any) {
+  private async resolve(tx: any, b: any, now = new Date()) {
     const token = b.token ? parse(id, b.token) : null
     const m = await tx.membership.findUnique({
       where: token ? { qrHash: hash(token) } : { id: parse(id, b.number) },
@@ -346,12 +391,12 @@ export class Gym {
     })
     if (!m) throw new NotFoundException('رمز أو رقم عضوية غير صالح')
     const existing = await tx.attendance.findUnique({
-      where: { userId_activeDay: { userId: m.userId, activeDay: day() } },
+      where: { userId_activeDay: { userId: m.userId, activeDay: day(now) } },
     })
     return {
       membership: visible(m),
       existing,
-      result: existing ? 'Already' : eligibility(m),
+      result: existing ? 'Already' : eligibility(m, now),
     }
   }
   @Post('staff/resolve') async lookup(@Req() r: any, @Body() b: any) {
@@ -362,14 +407,28 @@ export class Gym {
     const staff = await user(r, 'STAFF'),
       key = parse(z.string().uuid(), b.key)
     return atomic(async (tx) => {
-      const x = await this.resolve(tx, b),
+      const now = new Date(),
+        x = await this.resolve(tx, b, now),
         m = x.membership
       const prior = await tx.attendance.findUnique({ where: { key } })
       if (prior) {
         if (prior.membershipId !== m.id) reject('مرجع مكرر')
         return prior
       }
-      if (x.existing) return x.existing
+      const replay = await tx.checkInRequest.findUnique({
+        where: { key },
+        include: { attendance: true },
+      })
+      if (replay) {
+        if (replay.attendance.membershipId !== m.id) reject('مرجع مكرر')
+        return replay.attendance
+      }
+      if (x.existing) {
+        await tx.checkInRequest.create({
+          data: { key, attendanceId: x.existing.id },
+        })
+        return x.existing
+      }
       if (x.result !== 'Eligible') reject(x.result)
       const deducted = m.remaining === null ? 0 : 1
       if (deducted)
@@ -377,13 +436,18 @@ export class Gym {
           where: { id: m.id, remaining: { gt: 0 } },
           data: { remaining: { decrement: 1 } },
         })
-      const date = day()
+      const date = day(now)
       return tx.attendance.create({
         data: {
           membershipId: m.id,
           userId: m.userId,
           staffId: staff.id,
           key,
+          createdAt: now,
+          requests: { create: { key } },
+          ...(deducted
+            ? { adjustments: { create: { delta: -1, staffId: staff.id } } }
+            : {}),
           day: date,
           activeDay: date,
           deducted,
@@ -414,7 +478,13 @@ export class Gym {
       })
       return tx.attendance.update({
         where: { id },
-        data: { corrected: new Date(), activeDay: null },
+        data: {
+          corrected: new Date(),
+          activeDay: null,
+          ...(a.deducted
+            ? { adjustments: { create: { delta: a.deducted, staffId: u.id } } }
+            : {}),
+        },
       })
     })
   }

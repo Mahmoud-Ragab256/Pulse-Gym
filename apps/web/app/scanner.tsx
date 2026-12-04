@@ -91,6 +91,10 @@ export function Scanner() {
             {result.membership.user.name} · {labels[result.result]}
           </h3>
           <p dir="ltr">{result.membership.id}</p>
+          <p>حالة العضوية · {labels[result.membership.status]}</p>
+          {result.existing && (
+            <p>الحضور السابق اليوم · {date(result.existing.createdAt)}</p>
+          )}
           <p>
             تاريخ الانتهاء {date(result.membership.end)} · الزيارات{' '}
             {result.membership.remaining ?? 'غير محدودة'}

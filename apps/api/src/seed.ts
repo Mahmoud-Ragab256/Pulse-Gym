@@ -22,11 +22,17 @@ async function seed() {
   for (const [i, name] of ['عمر خالد', 'سارة أمين', 'نور علي'].entries()) {
     const slug = 'trainer-' + i,
       specialty = ['تدريب القوة', 'اللياقة الوظيفية', 'المرونة والتوازن'][i]
+    const bio = [
+      'يشرف عمر على حصص الأوزان الحرة، ويتدرّب المشاركون معه على ضبط الحركة قبل زيادة الحمل.',
+      'تجمع سارة في حصصها بين تمارين وزن الجسم ومحطات اللياقة الوظيفية.',
+      'تركّز نور على التوازن ومدى الحركة من خلال حصص المرونة الجماعية.',
+    ][i]
     await db.trainer.upsert({
       where: { slug },
       update: {},
-      create: { id: slug, slug, name, specialty },
+      create: { id: slug, slug, name, specialty, bio },
     })
+    await db.trainer.updateMany({ where: { slug, bio: '' }, data: { bio } })
     for (let j = 0; j < 3; j++) {
       const start = new Date()
       start.setUTCDate(start.getUTCDate() + i + j + 1)
@@ -37,6 +43,8 @@ async function seed() {
         update: {},
         create: {
           id,
+          description:
+            'حصة جماعية بإشراف المدرب تشمل الإحماء والتدريب والتهدئة.',
           title: specialty,
           trainerId: slug,
           room: 'الصالة الرئيسية',
@@ -138,6 +146,7 @@ async function seed() {
   )) {
     const media = {
       url: m.url,
+      duration: m.duration,
       poster: m.poster,
       creator: m.creator,
       source: m.source,

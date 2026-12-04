@@ -15,7 +15,13 @@ const facilities = [
   ['strength', 'التدريب الوظيفي', 'حركة متكاملة للجسم'],
   ['gym', 'صالة اللياقة', 'أجهزة متنوعة لتمرينك اليومي'],
 ]
-export default function Home() {
+export default async function Home() {
+  const settings = await fetch(
+    (process.env.API_INTERNAL_URL || 'http://127.0.0.1:4101/api') + '/settings',
+    { next: { revalidate: 60 } },
+  )
+    .then((r) => (r.ok ? r.json() : null))
+    .catch(() => null)
   return (
     <main>
       <section className="hero">
@@ -50,10 +56,10 @@ export default function Home() {
       <div className="info">
         <div className="wrap">
           <span>
-            <MapPin /> القاهرة، مصر
+            <MapPin /> {settings?.location || 'القاهرة، مصر'}
           </span>
           <span>
-            <Clock3 /> يومياً من ٦ صباحاً إلى ١٢ منتصف الليل
+            <Clock3 /> {settings?.hours || 'ساعات العمل متاحة لدى الاستقبال'}
           </span>
           <Link href="/contact">
             معلومات النادي <ArrowUpLeft size={15} />

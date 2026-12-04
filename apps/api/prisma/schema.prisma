@@ -57,6 +57,7 @@ model Membership {
   end         DateTime?
   remaining   Int?
   qrHash      String?         @unique
+  freezes MembershipFreezePeriod[]
   qrEncrypted String?
   payments    PaymentRecord[]
   attendance  Attendance[]
@@ -88,6 +89,8 @@ model Attendance {
   key          String     @unique
   staffId      String
   deducted     Int
+  adjustments VisitAdjustment[]
+  requests CheckInRequest[]
   corrected    DateTime?
 
   @@unique([userId, activeDay])
@@ -103,6 +106,7 @@ model AuditEvent {
 }
 
 model Trainer {
+  bio String @default("")
   id        String         @id @default(cuid())
   createdAt DateTime       @default(now())
   slug      String         @unique
@@ -112,6 +116,7 @@ model Trainer {
 }
 
 model ClassSession {
+  description String @default("")
   id           String    @id @default(cuid())
   createdAt    DateTime  @default(now())
   title        String
@@ -139,6 +144,7 @@ model Booking {
 }
 
 model Exercise {
+  workoutItems WorkoutPlanExercise[]
   id           String             @id @default(cuid())
   createdAt    DateTime           @default(now())
   slug         String             @unique
@@ -154,6 +160,8 @@ model Exercise {
 }
 
 model MediaAsset {
+  duration Int?
+  captions String?
   id        String     @id @default(cuid())
   createdAt DateTime   @default(now())
   url       String
@@ -176,6 +184,7 @@ model FavoriteExercise {
 }
 
 model WorkoutPlan {
+  exercises WorkoutPlanExercise[]
   id        String   @id @default(cuid())
   createdAt DateTime @default(now())
   userId    String
@@ -186,6 +195,7 @@ model WorkoutPlan {
 }
 
 model WorkoutSession {
+  exercises WorkoutSessionExercise[]
   id        String   @id @default(cuid())
   createdAt DateTime @default(now())
   userId    String
@@ -196,7 +206,51 @@ model WorkoutSession {
   @@unique([userId, key])
 }
 
+model WorkoutPlanExercise {
+ id String @id @default(cuid())
+ planId String
+ plan WorkoutPlan @relation(fields:[planId],references:[id])
+ exerciseId String
+ exercise Exercise @relation(fields:[exerciseId],references:[id])
+ position Int
+ sets Int
+ reps Int
+ rest Int
+ duration Int
+ @@unique([planId,position])
+}
+model WorkoutSessionExercise {
+ id String @id @default(cuid())
+ sessionId String
+ session WorkoutSession @relation(fields:[sessionId],references:[id])
+ position Int
+ snapshot Json
+ @@unique([sessionId,position])
+}
+model MembershipFreezePeriod {
+ id String @id @default(cuid())
+ membershipId String
+ membership Membership @relation(fields:[membershipId],references:[id])
+ start DateTime @default(now())
+ end DateTime?
+ extensionDays Int @default(0)
+}
+model VisitAdjustment {
+ id String @id @default(cuid())
+ attendanceId String
+ attendance Attendance @relation(fields:[attendanceId],references:[id])
+ staffId String
+ delta Int
+ createdAt DateTime @default(now())
+ @@unique([attendanceId,delta])
+}
+model CheckInRequest {
+ key String @id
+ attendanceId String
+ attendance Attendance @relation(fields:[attendanceId],references:[id])
+}
 model GymSettings {
+ contactEmail String @default("reception@pulse.example")
   id        String   @id @default(cuid())
   createdAt DateTime @default(now())
   name      String

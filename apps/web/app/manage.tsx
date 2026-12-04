@@ -10,6 +10,9 @@ const fieldNames: Record<string, string> = {
   visits: 'عدد الزيارات',
   benefits: 'المزايا، سطر لكل ميزة',
   specialty: 'التخصص',
+  bio: 'نبذة المدرب',
+  description: 'وصف الحصة',
+  contactEmail: 'بريد الاستقبال',
   title: 'اسم الحصة',
   trainerId: 'المدرب',
   room: 'الصالة',
@@ -30,10 +33,11 @@ const fieldNames: Record<string, string> = {
 }
 const templates: Record<string, any> = {
   plans: { name: '', amount: 0, days: 30, visits: null, benefits: [] },
-  trainers: { name: '', slug: '', specialty: '' },
+  trainers: { name: '', slug: '', specialty: '', bio: '' },
   classes: {
     title: '',
     trainerId: '',
+    description: '',
     room: '',
     start: '',
     end: '',
@@ -52,7 +56,7 @@ const templates: Record<string, any> = {
     instructions: [],
     published: false,
   },
-  settings: { name: '', hours: '', location: '' },
+  settings: { name: '', hours: '', location: '', contactEmail: '' },
 }
 export function Manage({ kind }: { kind: string }) {
   const { data = [], isLoading, error } = api.useReadQuery('manage/' + kind),

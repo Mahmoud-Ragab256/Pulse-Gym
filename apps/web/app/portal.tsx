@@ -8,6 +8,9 @@ import { api, search } from './store'
 import { Reports, MemberDetails } from './reports'
 import { Manage } from './manage'
 import { Player } from './player'
+import { Schedule } from './schedule'
+import { downloadCard } from './card-download'
+import { printRecord } from './print'
 import { Workout } from './workout'
 import { Scanner, labels, date } from './scanner'
 const titles: Record<string, string> = {
@@ -53,7 +56,7 @@ function Card({ id }: { id: string }) {
   }, [data?.token])
   if (!data) return <p>جارٍ تحميل البطاقة…</p>
   return (
-    <article className="panel">
+    <article className="panel" id={'card-' + id}>
       <b>PULSE GYM</b>
       <h2>{data.name}</h2>
       <p>
@@ -68,7 +71,10 @@ function Card({ id }: { id: string }) {
         <>
           <img src={img} alt="رمز العضوية" />
           <div>
-            <button onClick={() => window.print()}>
+            <button className="chip" onClick={() => downloadCard(data, img)}>
+              تنزيل البطاقة
+            </button>{' '}
+            <button onClick={() => printRecord('card-' + id)}>
               طباعة البطاقة أو حفظها PDF
             </button>
           </div>
@@ -369,21 +375,40 @@ export function Portal({ path }: { path: string }) {
                         .map(([action, t]) => (
                           <span key={action}>
                             {button(t, () =>
-                              act('staff/state/' + m.id, { action }),
+                              act('staff/state/' + m.id, {
+                                action,
+                                ...(action === 'resume'
+                                  ? {
+                                      extensionDays: Number(
+                                        prompt(
+                                          'تمديد الصلاحية بعدد أيام',
+                                          '0',
+                                        ) || 0,
+                                      ),
+                                    }
+                                  : {}),
+                              }),
                             )}
                           </span>
                         ))}
                   </div>
                 </article>
               ))}
+          {(sub === 'payments' || sub === 'memberships') && (
+            <div className="row">
+              {button('السابق', () => P(Math.max(1, page - 1)))}
+              <small>{page}</small>
+              {button('التالي', () => P(page + 1))}
+            </div>
+          )}
           {sub === 'payments' &&
             o.payments.map((p: any) => (
-              <article className="panel" key={p.id}>
+              <article className="panel" id={'receipt-' + p.id} key={p.id}>
                 <h3>إيصال {p.amount / 100} ج.م.</h3>
                 <p>
                   {date(p.createdAt)} · {p.method} · {p.receipt}
                 </p>
-                {button('طباعة', () => window.print())}{' '}
+                {button('طباعة', () => printRecord('receipt-' + p.id))}{' '}
                 {p.reversed
                   ? 'تم عكس الدفعة'
                   : u.role === 'ADMIN' &&
@@ -561,6 +586,11 @@ export function Portal({ path }: { path: string }) {
           <p>
             {rows.location} · {rows.hours}
           </p>
+          <p>
+            <a dir="ltr" href={'mailto:' + rows.contactEmail}>
+              {rows.contactEmail}
+            </a>
+          </p>
           <small>معلومات فرع تجريبي.</small>
         </div>
       )
@@ -608,58 +638,13 @@ export function Portal({ path }: { path: string }) {
               <Link className="panel" key={t.id} href={'/trainers/' + t.slug}>
                 <h2>{t.name}</h2>
                 <p>{t.specialty}</p>
+                {sub && <p>{t.bio}</p>}
                 <small>ملف مدرّب تجريبي</small>
               </Link>
             ))}
         </div>
       )
-    if (root === 'schedule')
-      content = (
-        <>
-          {select(
-            'trainer',
-            rows.map((s: any) => s.trainer.name),
-            'كل المدربين',
-          )}{' '}
-          {select(
-            'type',
-            rows.map((s: any) => s.title),
-            'كل الحصص',
-          )}{' '}
-          {select(
-            'day',
-            rows.map((s: any) => date(s.start).split('،')[0]),
-            'كل الأيام',
-          )}
-          {rows
-            .filter(
-              (s: any) =>
-                (!filter.trainer || s.trainer.name === filter.trainer) &&
-                (!filter.type || s.title === filter.type) &&
-                (!filter.day || date(s.start).startsWith(filter.day)),
-            )
-            .map((s: any) => (
-              <article className="panel" key={s.id}>
-                <h3>{s.title}</h3>
-                <p>
-                  {date(s.start)} · {s.trainer.name} · {s.room}
-                </p>
-                {s.status === 'Cancelled'
-                  ? 'ملغاة'
-                  : new Date(s.cutoff) <= new Date()
-                    ? 'أُغلق الحجز'
-                    : s.capacity <= s._count.bookings
-                      ? 'مكتملة'
-                      : button(
-                          'احجز الحصة · ' +
-                            (s.capacity - s._count.bookings) +
-                            ' مقاعد متاحة',
-                          () => act('book/' + s.id, {}, 'تم حجز مقعدك'),
-                        )}
-              </article>
-            ))}
-        </>
-      )
+    if (root === 'schedule') content = <Schedule rows={rows} act={act} />
     if (root === 'exercises') {
       const e = rows.find((v: any) => v.slug === sub)
       if (sub && e) {
@@ -682,7 +667,10 @@ export function Portal({ path }: { path: string }) {
               {button('حفظ في المفضلة', () =>
                 act('favorite/' + e.id, { enabled: true }),
               )}
-              {link('/dashboard/workouts/new', 'أضف إلى خطة تمرين')}
+              {link(
+                '/dashboard/workouts/new?exercise=' + encodeURIComponent(e.id),
+                'أضف إلى خطة تمرين',
+              )}
             </div>
             <p>
               <a href={e.media.source}>مصدر العرض · {e.media.creator}</a>
@@ -726,7 +714,9 @@ export function Portal({ path }: { path: string }) {
                     <div>
                       <h3>{v.name}</h3>
                       <small>
-                        {v.muscle} · {v.equipment}
+                        {v.muscle} · {v.equipment}{' '}
+                        {v.media.duration &&
+                          ' · ' + v.media.duration + ' ثانية'}
                       </small>
                     </div>
                   </div>

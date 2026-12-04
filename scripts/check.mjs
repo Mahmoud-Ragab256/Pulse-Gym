@@ -1,4 +1,6 @@
 import 'dotenv/config'
+import { readFileSync, unlinkSync } from 'node:fs'
+import { resolve as resolvePath, basename } from 'node:path'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { spawn, execFileSync } from 'node:child_process'
@@ -10,6 +12,8 @@ const env = {
   ...process.env,
   DATABASE_URL: url.href,
   API_PORT: '25442',
+  MEDIA_DIR: resolvePath('.data', 'test-media'),
+  MEDIA_BUCKET: '',
   ADMIN_EMAIL: 'admin@test.example',
   ADMIN_PASSWORD: randomUUID(),
   RECEPTIONIST_EMAIL: 'desk@test.example',
@@ -180,6 +184,60 @@ try {
   )
   await call('auth/logout', {}, a.c, 201)
   await call('auth/me', undefined, a.c, 401)
+  const upload = new FormData()
+  upload.set(
+    'video',
+    new Blob([readFileSync('apps/web/public/pushup.mp4')], {
+      type: 'video/mp4',
+    }),
+    'sample.mp4',
+  )
+  upload.set(
+    'poster',
+    new Blob([readFileSync('apps/web/public/pushup.jpg')], {
+      type: 'image/jpeg',
+    }),
+    'sample.jpg',
+  )
+  upload.set('creator', 'Test')
+  upload.set('source', 'https://example.test/video')
+  upload.set('license', 'https://example.test/license')
+  const uploaded = await fetch(base + 'manage/upload', {
+    method: 'POST',
+    headers: { cookie: admin, 'x-pulse-upload': '1' },
+    body: upload,
+  })
+  const asset = await uploaded.json()
+  assert.equal(uploaded.status, 201, JSON.stringify(asset))
+  try {
+    assert(asset.duration > 0)
+    const res = await fetch(new URL(asset.url, base), {
+      headers: { Range: 'bytes=0-15' },
+    })
+    assert.equal(res.status, 206)
+    assert.equal((await res.arrayBuffer()).byteLength, 16)
+    await call(
+      'manage/exercises/sample',
+      {
+        name: 'تمرين فحص',
+        slug: 'sample',
+        muscle: 'الصدر',
+        equipment: 'وزن الجسم',
+        level: 'أساسي',
+        mediaId: asset.id,
+        instructions: ['اتبع العرض'],
+        published: true,
+      },
+      admin,
+      201,
+    )
+  } finally {
+    for (const ref of [asset.url, asset.poster])
+      unlinkSync(resolvePath(env.MEDIA_DIR, basename(ref)))
+  }
+  console.log(
+    'PASS authorized media upload, validated duration, publication and byte-range delivery',
+  )
   if (process.env.CHECK_UI === '1') {
     const { journey } = await import('./journey.mjs')
     await journey(base, env)

@@ -4,7 +4,14 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "db": "node scripts/database.mjs",
+    "seed": "tsx --tsconfig apps/api/tsconfig.json apps/api/src/seed.ts",
+    "api": "node apps/api/dist/main.js",
+    "web": "next dev apps/web -p 4100",
+    "build:api": "tsc -p apps/api",
+    "build:web": "next build apps/web",
+    "migrate": "prisma migrate deploy --schema apps/api/prisma/schema.prisma"
   },
   "keywords": [],
   "author": "",

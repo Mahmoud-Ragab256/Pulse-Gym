@@ -8,7 +8,7 @@
     "db": "node scripts/database.mjs",
     "seed": "tsx --tsconfig apps/api/tsconfig.json apps/api/src/seed.ts",
     "api": "node apps/api/dist/main.js",
-    "web": "next dev apps/web -p 4100",
+    "web": "next dev apps/web -p 4271",
     "build:api": "tsc -p apps/api",
     "build:web": "next build apps/web",
     "migrate": "prisma migrate deploy --schema apps/api/prisma/schema.prisma"

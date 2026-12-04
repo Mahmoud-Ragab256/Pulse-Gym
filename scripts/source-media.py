@@ -28,6 +28,7 @@ def fetch(e):
     credit=re.search(r"identified by DVIDS",words)
     credittext=words[words.rfind("This work,",0,credit.start()):credit.start()] if credit else ""
     creator=credittext.rsplit(" by ",1)[-1].strip(" ,") if " by " in credittext else "U.S. Marine Corps Training and Education Command"
+    if slug=='plank': creator='Petty Officer 2nd Class Robert Price, AFN Sasebo'
     direct=html.unescape(re.search(r'https[^"<> ]+?\.mp4',r.text)[0])
     video=root/(slug+".mp4")
     if not video.exists():

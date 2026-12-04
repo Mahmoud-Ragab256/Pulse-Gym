@@ -1,183 +1,205 @@
 generator client {
- provider = "prisma-client-js"
+  provider = "prisma-client-js"
 }
+
 datasource db {
- provider = "postgresql"
- url = env("DATABASE_URL")
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
+
 model User {
- id String @id @default(cuid())
- createdAt DateTime @default(now())
- name String
- email String @unique
- phone String
- password String
- role String @default("MEMBER")
- sessions Session[]
- memberships Membership[]
- bookings Booking[]
- favorites FavoriteExercise[]
- workouts WorkoutPlan[]
- history WorkoutSession[]
- attendance Attendance[]
+  id          String             @id @default(cuid())
+  createdAt   DateTime           @default(now())
+  name        String
+  email       String             @unique
+  phone       String
+  password    String
+  role        String             @default("MEMBER")
+  sessions    Session[]
+  memberships Membership[]
+  bookings    Booking[]
+  favorites   FavoriteExercise[]
+  workouts    WorkoutPlan[]
+  history     WorkoutSession[]
+  attendance  Attendance[]
 }
+
 model Session {
- id String @id @default(cuid())
- createdAt DateTime @default(now())
- hash String @unique
- expires DateTime
- userId String
- user User @relation(fields:[userId],references:[id])
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  hash      String   @unique
+  expires   DateTime
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
 }
+
 model MembershipPlan {
- id String @id @default(cuid())
- createdAt DateTime @default(now())
- name String
- amount Int
- days Int
- visits Int?
- benefits String[]
- memberships Membership[]
+  id          String       @id @default(cuid())
+  createdAt   DateTime     @default(now())
+  name        String
+  amount      Int
+  days        Int
+  visits      Int?
+  benefits    String[]
+  memberships Membership[]
 }
+
 model Membership {
- id String @id @default(cuid())
- createdAt DateTime @default(now())
- userId String
- user User @relation(fields:[userId],references:[id])
- planId String
- plan MembershipPlan @relation(fields:[planId],references:[id])
- terms Json
- status String @default("Pending")
- start DateTime?
- end DateTime?
- remaining Int?
- qrHash String? @unique
- qrEncrypted String?
- payments PaymentRecord[]
- attendance Attendance[]
- @@index([userId,status])
+  id          String          @id @default(cuid())
+  createdAt   DateTime        @default(now())
+  userId      String
+  user        User            @relation(fields: [userId], references: [id])
+  planId      String
+  plan        MembershipPlan  @relation(fields: [planId], references: [id])
+  terms       Json
+  status      String          @default("Pending")
+  start       DateTime?
+  end         DateTime?
+  remaining   Int?
+  qrHash      String?         @unique
+  qrEncrypted String?
+  payments    PaymentRecord[]
+  attendance  Attendance[]
+
+  @@index([userId, status])
 }
+
 model PaymentRecord {
- id String @id @default(cuid())
- createdAt DateTime @default(now())
- membershipId String @unique
- membership Membership @relation(fields:[membershipId],references:[id])
- amount Int
- staffId String
- method String
- receipt String @unique
- reversed DateTime?
+  id           String     @id @default(cuid())
+  createdAt    DateTime   @default(now())
+  membershipId String     @unique
+  membership   Membership @relation(fields: [membershipId], references: [id])
+  amount       Int
+  staffId      String
+  method       String
+  receipt      String     @unique
+  reversed     DateTime?
 }
+
 model Attendance {
- id String @id @default(cuid())
- createdAt DateTime @default(now())
- userId String
- user User @relation(fields:[userId],references:[id])
- membershipId String
- membership Membership @relation(fields:[membershipId],references:[id])
- day String
- activeDay String?
- key String @unique
- staffId String
- deducted Int
- corrected DateTime?
- @@unique([userId,activeDay])
+  id           String     @id @default(cuid())
+  createdAt    DateTime   @default(now())
+  userId       String
+  user         User       @relation(fields: [userId], references: [id])
+  membershipId String
+  membership   Membership @relation(fields: [membershipId], references: [id])
+  day          String
+  activeDay    String?
+  key          String     @unique
+  staffId      String
+  deducted     Int
+  corrected    DateTime?
+
+  @@unique([userId, activeDay])
 }
+
 model AuditEvent {
- id String @id @default(cuid())
- createdAt DateTime @default(now())
- staffId String
- action String
- recordId String
- details Json
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  staffId   String
+  action    String
+  recordId  String
+  details   Json
 }
+
 model Trainer {
- id String @id @default(cuid())
- createdAt DateTime @default(now())
- slug String @unique
- name String
- specialty String
- classes ClassSession[]
+  id        String         @id @default(cuid())
+  createdAt DateTime       @default(now())
+  slug      String         @unique
+  name      String
+  specialty String
+  classes   ClassSession[]
 }
+
 model ClassSession {
- id String @id @default(cuid())
- createdAt DateTime @default(now())
- title String
- trainerId String
- trainer Trainer @relation(fields:[trainerId],references:[id])
- room String
- start DateTime
- end DateTime
- cutoff DateTime
- cancelCutoff DateTime
- capacity Int
- status String @default("Scheduled")
- bookings Booking[]
+  id           String    @id @default(cuid())
+  createdAt    DateTime  @default(now())
+  title        String
+  trainerId    String
+  trainer      Trainer   @relation(fields: [trainerId], references: [id])
+  room         String
+  start        DateTime
+  end          DateTime
+  cutoff       DateTime
+  cancelCutoff DateTime
+  capacity     Int
+  status       String    @default("Scheduled")
+  bookings     Booking[]
 }
+
 model Booking {
- id String @id @default(cuid())
- createdAt DateTime @default(now())
- userId String
- user User @relation(fields:[userId],references:[id])
- classId String
- session ClassSession @relation(fields:[classId],references:[id])
- @@unique([userId,classId])
+  id        String       @id @default(cuid())
+  createdAt DateTime     @default(now())
+  userId    String
+  user      User         @relation(fields: [userId], references: [id])
+  classId   String
+  session   ClassSession @relation(fields: [classId], references: [id])
+
+  @@unique([userId, classId])
 }
+
 model Exercise {
- id String @id @default(cuid())
- createdAt DateTime @default(now())
- slug String @unique
- name String
- muscle String
- equipment String
- level String
- instructions String[]
- mediaId String
- media MediaAsset @relation(fields:[mediaId],references:[id])
- published Boolean @default(false)
- favorites FavoriteExercise[]
+  id           String             @id @default(cuid())
+  createdAt    DateTime           @default(now())
+  slug         String             @unique
+  name         String
+  muscle       String
+  equipment    String
+  level        String
+  instructions String[]
+  mediaId      String
+  media        MediaAsset         @relation(fields: [mediaId], references: [id])
+  published    Boolean            @default(false)
+  favorites    FavoriteExercise[]
 }
+
 model MediaAsset {
- id String @id @default(cuid())
- createdAt DateTime @default(now())
- url String
- poster String
- creator String
- source String
- license String
- exercises Exercise[]
+  id        String     @id @default(cuid())
+  createdAt DateTime   @default(now())
+  url       String
+  poster    String
+  creator   String
+  source    String
+  license   String
+  exercises Exercise[]
 }
+
 model FavoriteExercise {
- id String @id @default(cuid())
- createdAt DateTime @default(now())
- userId String
- user User @relation(fields:[userId],references:[id])
- exerciseId String
- exercise Exercise @relation(fields:[exerciseId],references:[id])
- @@unique([userId,exerciseId])
+  id         String   @id @default(cuid())
+  createdAt  DateTime @default(now())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id])
+  exerciseId String
+  exercise   Exercise @relation(fields: [exerciseId], references: [id])
+
+  @@unique([userId, exerciseId])
 }
+
 model WorkoutPlan {
- id String @id @default(cuid())
- createdAt DateTime @default(now())
- userId String
- user User @relation(fields:[userId],references:[id])
- name String
- items Json
- archived Boolean @default(false)
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  name      String
+  items     Json
+  archived  Boolean  @default(false)
 }
+
 model WorkoutSession {
- id String @id @default(cuid())
- createdAt DateTime @default(now())
- userId String
- user User @relation(fields:[userId],references:[id])
- key String
- snapshot Json
- @@unique([userId,key])
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  key       String
+  snapshot  Json
+
+  @@unique([userId, key])
 }
+
 model GymSettings {
- id String @id @default(cuid())
- createdAt DateTime @default(now())
- name String
- hours String
- location String
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  name      String
+  hours     String
+  location  String
 }

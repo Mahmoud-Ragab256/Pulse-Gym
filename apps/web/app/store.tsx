@@ -46,7 +46,7 @@ function dependencies(path: string): Tag[] {
 }
 function changes(path: string): Tag[] {
   const [area, kind] = path.split('/')
-  if (area === 'auth') return ['Account']
+  if (area === 'auth') return kind === 'logout' ? [] : ['Account']
   if (['book', 'unbook'].includes(area))
     return ['Bookings', 'Classes', 'Reports']
   if (['workout', 'archive', 'complete'].includes(area)) return ['Workouts']

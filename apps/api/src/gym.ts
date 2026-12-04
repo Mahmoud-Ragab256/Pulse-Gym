@@ -264,6 +264,7 @@ export class Gym {
           (parse(z.coerce.number().int().min(1).max(100000), page) - 1) * 30,
       }),
       db.membership.findMany({
+        where: q ? { user: where } : {},
         include: { user: { select: safe } },
         orderBy: { createdAt: 'desc' },
         take: 30,
@@ -301,6 +302,18 @@ export class Gym {
       const terms = m.terms as any,
         start = m.start && m.start > new Date() ? m.start : new Date(),
         end = new Date(+start + terms.days * 86400000)
+      await tx.auditEvent.create({
+        data: {
+          staffId: u.id,
+          recordId: id,
+          action: 'activate',
+          details: {
+            start: start.toISOString(),
+            end: end.toISOString(),
+            amount: terms.amount,
+          },
+        },
+      })
       await tx.paymentRecord.create({
         data: {
           membershipId: id,

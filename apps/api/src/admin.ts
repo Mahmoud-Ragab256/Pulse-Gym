@@ -290,15 +290,44 @@ export class Management {
     @Param('id') id: string,
     @Body() b: any,
   ) {
-    await user(r, 'STAFF')
-    const m = await db.membership.findUniqueOrThrow({
+    const staff = await user(r, 'STAFF')
+    return atomic(async (tx) => {
+      const m = await tx.membership.findUniqueOrThrow({
         where: { id },
         include: { plan: true },
-      }),
-      start = m.end && m.end > new Date() ? m.end : new Date(),
-      end = new Date(+start + m.plan.days * 86400000)
-    if (!b.confirm) return { start, end, amount: m.plan.amount }
-    return atomic(async (tx) => {
+      })
+      if (m.status === 'Pending') reject('الطلب قيد المراجعة بالفعل')
+      const latest = await tx.membership.findFirst({
+        where: {
+          userId: m.userId,
+          status: { in: ['Active', 'Frozen'] },
+          end: { gt: new Date() },
+        },
+        orderBy: { end: 'desc' },
+      })
+      const now = new Date(),
+        start = latest?.end || now,
+        end = new Date(+start + m.plan.days * 86400000)
+      if (!b.confirm) return { start, end, amount: m.plan.amount }
+      if (b.expectedAmount !== undefined && b.expectedAmount !== m.plan.amount)
+        reject('تغير سعر التجديد، راجع الطلب')
+      if (
+        b.expectedStart &&
+        Math.abs(+new Date(b.expectedStart) - +start) > 60000
+      )
+        reject('تغيرت فترة التجديد، راجع الطلب')
+      await tx.auditEvent.create({
+        data: {
+          staffId: staff.id,
+          action: 'renew',
+          recordId: id,
+          details: {
+            start: start.toISOString(),
+            end: end.toISOString(),
+            amount: m.plan.amount,
+          },
+        },
+      })
       if (
         await tx.membership.count({
           where: { userId: m.userId, status: 'Pending' },

@@ -1,6 +1,6 @@
 'use client'
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { useForm } from 'react-hook-form'
 import { useDispatch, useSelector } from 'react-redux'
 import QRCode from 'qrcode'
@@ -88,9 +88,12 @@ export function Portal({ path }: { path: string }) {
     privatePage = ['admin', 'staff', 'dashboard'].includes(root),
     staff = root === 'staff' || root === 'admin',
     auth = root === 'login' || root === 'register'
+  const viewer = api.useReadQuery('auth/status', {
+    skip: root !== 'exercises' || !sub,
+  })
   const me = api.useReadQuery('auth/me', { skip: !privatePage }),
     mine = api.useReadQuery('mine', {
-      skip: !privatePage || staff || !me.data,
+      skip: staff || (!me.data && !viewer.data),
     }),
     [q, Q] = useState(''),
     [page, P] = useState(1),
@@ -109,10 +112,23 @@ export function Portal({ path }: { path: string }) {
       'staff/overview?q=' + encodeURIComponent(q) + '&page=' + page,
       { skip: !staff || !me.data || me.data.role === 'MEMBER' },
     )
+  const loggingOut = useRef(false)
   const form = useForm<any>()
   useEffect(() => {
-    if (privatePage && me.isError) location.replace('/login')
-  }, [privatePage, me.isError])
+    if (
+      privatePage &&
+      !loggingOut.current &&
+      me.error &&
+      'status' in me.error &&
+      me.error.status === 401
+    ) {
+      sessionStorage.setItem(
+        'pulse:return',
+        location.pathname + location.search,
+      )
+      location.replace('/login')
+    }
+  }, [privatePage, me.error])
   async function act(p: string, body: any = {}, success = 'تم حفظ التغيير') {
     M('')
     try {
@@ -220,7 +236,14 @@ export function Portal({ path }: { path: string }) {
     const u = me.data,
       d = mine.data,
       o = overview.data
-    if (!u) content = <p>جارٍ التحقق من الحساب…</p>
+    if (!u)
+      content = me.isError ? (
+        <p>
+          تعذّر التحقق من الحساب. {button('إعادة المحاولة', () => me.refetch())}
+        </p>
+      ) : (
+        <p>جارٍ التحقق من الحساب…</p>
+      )
     else if (
       staff &&
       (u.role === 'MEMBER' || (root === 'admin' && u.role !== 'ADMIN'))
@@ -354,7 +377,11 @@ export function Portal({ path }: { path: string }) {
                               ' ج.م.',
                           )
                         )
-                          await act('manage/renew/' + m.id, { confirm: true })
+                          await act('manage/renew/' + m.id, {
+                            confirm: true,
+                            expectedStart: p.start,
+                            expectedAmount: p.amount,
+                          })
                       })}
                     {u.role === 'ADMIN' &&
                       m.status !== 'Pending' &&
@@ -554,13 +581,14 @@ export function Portal({ path }: { path: string }) {
           {content}
           <p>
             {button('تسجيل الخروج', async () => {
+              loggingOut.current = true
               if (await act('auth/logout')) {
                 Object.keys(localStorage)
                   .filter((k) => k.startsWith('pulse:workout:' + u.id + ':'))
                   .forEach((k) => localStorage.removeItem(k))
                 dispatch(api.util.resetApiState())
-                location.href = '/'
-              }
+                location.replace('/')
+              } else loggingOut.current = false
             })}
           </p>
         </>
@@ -664,8 +692,16 @@ export function Portal({ path }: { path: string }) {
             <h3>أثناء التمرين</h3>
             <p>تحرّك بتحكّم وتجنّب الاندفاع أو حبس النفس. توقّف إذا شعرت بألم.</p>
             <div className="row">
-              {button('حفظ في المفضلة', () =>
-                act('favorite/' + e.id, { enabled: true }),
+              {button(
+                mine.data?.favorites.some((f: any) => f.exerciseId === e.id)
+                  ? 'إزالة من المفضلة'
+                  : 'حفظ في المفضلة',
+                () =>
+                  act('favorite/' + e.id, {
+                    enabled: !mine.data?.favorites.some(
+                      (f: any) => f.exerciseId === e.id,
+                    ),
+                  }),
               )}
               {link(
                 '/dashboard/workouts/new?exercise=' + encodeURIComponent(e.id),

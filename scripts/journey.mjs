@@ -63,7 +63,8 @@ export async function journey(api, env) {
           const draw = () => {
             ctx.fillStyle = 'white'
             ctx.fillRect(0, 0, 500, 500)
-            ctx.drawImage(image, 50, 50, 400, 400)
+            ctx.imageSmoothingEnabled = false
+            ctx.drawImage(image, 100, 100, 300, 300)
           }
           draw()
           const stream = canvas.captureStream(10)
@@ -96,6 +97,21 @@ export async function journey(api, env) {
     console.log(
       'PASS browser registration, membership payment and activation, digital card, second browser QR camera-stream scan, explicit check-in, workout refresh, history and logout',
     )
+  } catch (e) {
+    for (const c of contexts) {
+      for (const p of c.pages()) {
+        console.error(
+          'Browser route',
+          new URL(p.url()).pathname,
+          'status:',
+          await p.locator('[role=status]').allTextContents(),
+        )
+        await p.screenshot({
+          path: '.data/checks/journey-' + contexts.indexOf(c) + '.png',
+        })
+      }
+    }
+    throw e
   } finally {
     await Promise.all(contexts.map((c) => c.close()))
     await browser.close()

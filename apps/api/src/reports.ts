@@ -1,7 +1,7 @@
 import { Controller, Get, Post, Req, Body, Param, Query } from '@nestjs/common'
 import { z } from 'zod'
 import { db, user, parse, day, visible, atomic, reject } from './shared'
-const stamp = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+const stamp = z.iso.date()
 function range(q: any) {
   const today = day()
   const from = parse(stamp, q.from || today),

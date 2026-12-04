@@ -20,6 +20,11 @@ export function Scanner() {
     [cred, C] = useState<any>(),
     [msg, M] = useState(''),
     [write, status] = api.useWriteMutation()
+  const [search, Q] = useState('')
+  const matches = api.useReadQuery(
+    'staff/overview?q=' + encodeURIComponent(search),
+    { skip: search.trim().length < 2 },
+  )
   useEffect(() => {
     mounted.current = true
     return () => {
@@ -85,6 +90,31 @@ export function Scanner() {
         </label>
         <button>بحث</button>
       </form>
+      <details>
+        <summary>بحث بالاسم أو الهاتف</summary>
+        <label>
+          اسم العضو أو الهاتف{' '}
+          <input value={search} onChange={(e) => Q(e.target.value)} />
+        </label>
+        {matches.currentData?.members.map((m: any) => (
+          <div key={m.id}>
+            <b>{m.name}</b>{' '}
+            {matches.currentData.memberships
+              .filter((x: any) => x.userId === m.id)
+              .map((x: any) => (
+                <button
+                  key={x.id}
+                  onClick={() => {
+                    N(x.id)
+                    resolve({ number: x.id })
+                  }}
+                >
+                  {x.terms.name} · {labels[x.status]}
+                </button>
+              ))}
+          </div>
+        ))}
+      </details>
       {result && (
         <div>
           <h3>

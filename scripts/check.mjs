@@ -111,9 +111,10 @@ try {
   await call('staff/state/' + a.m.id, { action: 'freeze' }, admin, 201)
   assert.equal(await resolve(), 'Frozen')
   await call('staff/state/' + a.m.id, { action: 'resume' }, admin, 201)
-  const scan = () =>
-    call('staff/check-in', { token: a.token, key: randomUUID() }, desk, 201)
-  const scans = await Promise.all([scan(), scan(), scan()])
+  const retryKey = randomUUID()
+  const scan = (key = randomUUID()) =>
+    call('staff/check-in', { token: a.token, key }, desk, 201)
+  const scans = await Promise.all([scan(retryKey), scan(), scan()])
   assert.equal(new Set(scans.map((x) => x.data.id)).size, 1)
   assert.equal(await resolve(), 'Already')
   const balance = async () =>
@@ -122,6 +123,8 @@ try {
   await Promise.all(
     [1, 2].map(() => call('staff/correct/' + scans[0].data.id, {}, admin, 201)),
   )
+  assert.equal(await balance(), 10)
+  await call('staff/check-in', { token: a.token, key: retryKey }, desk, 201)
   assert.equal(await balance(), 10)
   await scan()
   assert.equal(await balance(), 9)
@@ -184,6 +187,45 @@ try {
   )
   await call('auth/logout', {}, a.c, 201)
   await call('auth/me', undefined, a.c, 401)
+  const proposal = (await call('manage/renew/' + a.m.id, {}, desk, 201)).data
+  const renewal = (
+    await call(
+      'manage/renew/' + a.m.id,
+      {
+        confirm: true,
+        expectedStart: proposal.start,
+        expectedAmount: proposal.amount,
+      },
+      desk,
+      201,
+    )
+  ).data
+  assert.equal(renewal.start, proposal.start)
+  assert.equal(renewal.status, 'Pending')
+  await call('staff/activate/' + renewal.id, { method: 'card' }, desk, 201)
+  const receipt = await db.paymentRecord.findUnique({
+    where: { membershipId: renewal.id },
+  })
+  await call('manage/reverse/' + receipt.id, {}, desk, 403)
+  await call('manage/reverse/' + receipt.id, {}, admin, 201)
+  await call('manage/reverse/' + receipt.id, {}, admin, 201)
+  assert.equal(
+    await db.auditEvent.count({
+      where: { recordId: receipt.id, action: 'reverse-payment' },
+    }),
+    1,
+  )
+  assert.equal(
+    (await call('reports/metrics', undefined, desk, 200)).data.amount,
+    90000,
+  )
+  assert.equal(
+    (await call('reports/attendance', undefined, desk, 200)).data.count,
+    2,
+  )
+  console.log(
+    'PASS renewal period preview and preservation, card payment, auditable reversal and reception reports',
+  )
   const upload = new FormData()
   upload.set(
     'video',

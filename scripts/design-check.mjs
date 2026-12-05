@@ -54,7 +54,28 @@ async function widthOK(w, path) {
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth > innerWidth,
   )
-  assert(!overflow, 'Overflow ' + w + ' ' + path)
+  if (overflow) {
+    const diagnostic = await page.evaluate(() => ({
+      width: document.documentElement.scrollWidth,
+      viewport: innerWidth,
+      elements: [...document.querySelectorAll('body *')]
+        .filter(
+          (e) =>
+            e.getBoundingClientRect().left < 0 ||
+            e.getBoundingClientRect().right > innerWidth,
+        )
+        .slice(0, 12)
+        .map((e) => [
+          e.tagName,
+          e.className?.toString(),
+          e.getBoundingClientRect().left,
+          e.getBoundingClientRect().right,
+        ]),
+    }))
+    throw new Error(
+      'Overflow ' + w + ' ' + path + ' ' + JSON.stringify(diagnostic),
+    )
+  }
 }
 try {
   await visit('/')

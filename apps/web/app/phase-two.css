@@ -395,9 +395,7 @@ button:active svg {
 }
 @media (max-width: 960px) {
   .siteHeader .mainNav {
-    transition:
-      opacity var(--fast),
-      display var(--fast) allow-discrete;
+    transition: opacity var(--fast);
     opacity: 0;
   }
   .siteHeader .mainNav.navOpen {

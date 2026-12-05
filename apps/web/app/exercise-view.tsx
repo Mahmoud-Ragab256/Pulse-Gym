@@ -185,7 +185,9 @@ export function ExerciseDetail({
               ['العضلة المستهدفة', e.muscle],
               ['المعدات', e.equipment],
               ['المستوى', e.level],
-              ['مدة العرض', stamp(e.media.duration || 0)],
+              ...(e.media.duration
+                ? [['مدة العرض', stamp(e.media.duration)]]
+                : []),
             ].map(([k, v]) => (
               <div key={k}>
                 <dt>{k}</dt>

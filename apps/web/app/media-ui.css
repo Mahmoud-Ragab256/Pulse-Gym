@@ -69,7 +69,7 @@
   color: white;
 }
 .exercisePhoto time {
-  inset-inline-end: 12px;
+  left: 12px;
   border-radius: 4px;
   padding: 3px 7px;
   font: 700 13px Arial;

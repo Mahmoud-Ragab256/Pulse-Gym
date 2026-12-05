@@ -666,8 +666,10 @@ export function Portal({ path }: { path: string }) {
       if (sub) title = rows.find((t: any) => t.slug === sub)?.name || title
       content = <Trainers rows={rows} slug={sub} />
     }
-    if (root === 'schedule')
+    if (root === 'schedule') {
+      if (sub) title = rows.find((s: any) => s.id === sub)?.title || title
       content = <Schedule rows={rows} act={act} sessionId={sub} />
+    }
     if (root === 'exercises') {
       const e = rows.find((x: any) => x.slug === sub)
       if (!sub)

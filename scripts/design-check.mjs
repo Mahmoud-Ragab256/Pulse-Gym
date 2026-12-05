@@ -20,6 +20,18 @@ page.on('response', (res) => {
     nextVisit = Number(h['x-ratelimit-reset']) * 1000 + 1000
 })
 const errors = []
+let expectedMissing = false
+page.on('response', (r) => {
+  if (
+    r.status() >= 400 &&
+    !(
+      expectedMissing &&
+      r.status() === 404 &&
+      r.url().includes('/invalid-area')
+    )
+  )
+    errors.push(r.status() + ' ' + new URL(r.url()).pathname)
+})
 page.on('pageerror', (e) => errors.push(e.message))
 page.on('console', (m) => {
   if (m.type() === 'error' && !m.text().includes('404')) errors.push(m.text())
@@ -33,6 +45,12 @@ async function visit(path, selector = 'h1') {
   await page.evaluate(() => document.fonts.ready)
 }
 async function widthOK(w, path) {
+  await page.evaluate(
+    () =>
+      new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      ),
+  )
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth > innerWidth,
   )
@@ -53,6 +71,17 @@ try {
   assert.deepEqual(await colors(), initial)
   await logo.focus()
   assert.deepEqual(await colors(), initial)
+  const foot = page.locator('footer .brand')
+  await foot.hover()
+  assert.equal(
+    await foot.evaluate((el) => getComputedStyle(el).color),
+    initial[0],
+  )
+  await foot.focus()
+  assert.equal(
+    await foot.evaluate((el) => getComputedStyle(el).color),
+    initial[0],
+  )
   await visit('/training-areas', '.areaCard')
   const urls = await page
     .locator('.areaCard')
@@ -64,18 +93,26 @@ try {
       .first()
       .click()
     await page.waitForURL(base + u)
-    const title = await page.locator('h1').innerText()
+    const title = await page.locator('.splitFeature h1').innerText()
     await page.reload()
     assert.equal(await page.locator('h1').innerText(), title)
     await page.goBack()
+    await page.locator('.areaCard').first().waitFor()
     await page.goForward()
+    await page.waitForURL(base + u)
+    await page.locator('.splitFeature h1').waitFor()
     assert.equal(await page.locator('h1').innerText(), title)
     await visit('/training-areas', '.areaCard')
   }
+  expectedMissing = true
   assert.equal(
     (await page.goto(base + '/training-areas/invalid-area')).status(),
     404,
   )
+  expectedMissing = false
+  const sessions = await (
+    await context.request.get(base + '/api/classes')
+  ).json()
   const widths = [320, 375, 768, 1024, 1440, 1920]
   for (const [p, s] of [
     ['/', 'h1'],
@@ -88,6 +125,7 @@ try {
     ['/trainers', '.trainerCard'],
     ['/trainers/trainer-0', '.splitFeature'],
     ['/schedule', '.scheduleTools'],
+    ...(sessions.length ? [['/schedule/' + sessions[0].id, 'article']] : []),
     ['/login', 'form'],
     ['/register', 'form'],
   ]) {

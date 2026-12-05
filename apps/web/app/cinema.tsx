@@ -1,4 +1,5 @@
 'use client'
+import { Choice } from './fields'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import {
   Play,
@@ -251,13 +252,13 @@ export function Player({ media }: { media: any }) {
             />
           </div>
           <span className="controlSpacer" />
-          <select
+          <Choice
             title="سرعة التشغيل"
             aria-label="سرعة التشغيل"
             value={speed}
-            onChange={(e) => {
-              setSpeed(+e.target.value)
-              video.current!.playbackRate = +e.target.value
+            onValueChange={(next) => {
+              setSpeed(+next)
+              video.current!.playbackRate = +next
             }}
           >
             {[0.5, 0.75, 1, 1.25, 1.5].map((s) => (
@@ -265,7 +266,7 @@ export function Player({ media }: { media: any }) {
                 {s}×
               </option>
             ))}
-          </select>
+          </Choice>
           {control('تكرار', <Repeat />, () => setLoop(!loop), loop)}
           {media.captions &&
             control(

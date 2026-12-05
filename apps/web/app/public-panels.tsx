@@ -1,3 +1,4 @@
+import { Counter } from './motion'
 import Link from 'next/link'
 import {
   MapPin,
@@ -110,7 +111,7 @@ export function Stats({ values }: { values: [string, number][] }) {
       {values.map(([label, count]) => (
         <div className="panel" key={label}>
           <Dumbbell size={18} />
-          <strong>{count}</strong>
+          <Counter value={count} />
           <small>{label}</small>
         </div>
       ))}

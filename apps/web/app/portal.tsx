@@ -1,4 +1,5 @@
 'use client'
+import { Choice } from './fields'
 import Link from 'next/link'
 import { useEffect, useState, useRef } from 'react'
 import { useForm } from 'react-hook-form'
@@ -154,16 +155,16 @@ export function Portal({ path }: { path: string }) {
   }
   function select(k: string, options: string[], label: string) {
     return (
-      <select
+      <Choice
         aria-label={label}
         value={filter[k] || ''}
-        onChange={(e) => F({ ...filter, [k]: e.target.value })}
+        onValueChange={(next) => F({ ...filter, [k]: next })}
       >
         <option value="">{label}</option>
         {Array.from(new Set(options)).map((o) => (
           <option key={o}>{o}</option>
         ))}
-      </select>
+      </Choice>
     )
   }
   const button = (t: string, onClick: () => any) => (
@@ -351,6 +352,17 @@ export function Portal({ path }: { path: string }) {
                 ['تنتهي خلال أسبوع', 'زيارة واحدة أو أقل'],
                 'فلترة الاشتراكات',
               )}
+              {Object.entries(filter)
+                .filter(([, v]) => v)
+                .map(([k, v]) => (
+                  <button
+                    key={k}
+                    className="chip"
+                    onClick={() => F({ ...filter, [k]: '' })}
+                  >
+                    إزالة {String(v)} ×
+                  </button>
+                ))}
             </div>
           )}
           {(!sub || sub === 'memberships') &&

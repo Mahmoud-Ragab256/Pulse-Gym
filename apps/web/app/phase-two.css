@@ -1,0 +1,542 @@
+:root {
+  --fast: 180ms;
+  --normal: 300ms;
+  --route: 440ms;
+  --reveal: 620ms;
+  --stagger: 70ms;
+  --ease: cubic-bezier(0.18, 0.76, 0.22, 1);
+}
+.pulseChoice {
+  min-width: 0;
+  display: inline-block;
+  vertical-align: middle;
+}
+body .fieldTrigger,
+.page .fieldTrigger,
+.filterTray .fieldTrigger {
+  font: inherit;
+  background: #151a16;
+  color: #f4f5ec;
+  border: 1px solid #495347;
+  border-radius: 9px;
+  min-height: 50px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  cursor: pointer;
+  transition:
+    border-color var(--fast),
+    background var(--fast);
+  max-width: 100%;
+}
+.pulseChoice .fieldTrigger {
+  width: 100%;
+}
+.fieldTrigger > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fieldTrigger svg {
+  flex-shrink: 0;
+  transition: transform var(--normal) var(--ease);
+}
+.fieldTrigger[data-pressed] svg:last-child {
+  transform: rotate(180deg);
+}
+.fieldTrigger:hover,
+.fieldTrigger[data-pressed],
+.fieldTrigger[data-focus-visible],
+.searchBox:focus-within {
+  border-color: var(--lime);
+  outline: 2px solid #b3ed4933;
+  outline-offset: 2px;
+}
+.fieldPopup {
+  direction: rtl;
+  z-index: 1200;
+  min-width: var(--trigger-width);
+  max-width: calc(100vw - 20px);
+  max-height: min(65dvh, 390px);
+  overflow: auto;
+  border: 1px solid #515e4e;
+  background: #1c221c;
+  color: #f2f4ed;
+  border-radius: 12px;
+  box-shadow: 0 16px 48px #0009;
+  padding: 6px;
+  font-family: inherit;
+  transform-origin: var(--trigger-anchor-point);
+}
+.fieldPopup[data-entering] {
+  animation: popupIn var(--fast) var(--ease);
+}
+.fieldPopup[data-exiting] {
+  animation: popupIn 150ms reverse;
+}
+.fieldPopup input {
+  font: inherit;
+  background: #101510;
+  color: inherit;
+  border: 1px solid #495347;
+  padding: 8px;
+  border-radius: 6px;
+  width: 100%;
+}
+.fieldOption {
+  cursor: pointer;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 12px;
+  gap: 18px;
+  min-height: 42px;
+}
+.fieldOption[data-selected] {
+  color: var(--lime);
+}
+.fieldOption[data-focused],
+.fieldOption[data-hovered] {
+  background: #323c2f;
+  outline: none;
+}
+.calendarPopup {
+  padding: 14px;
+}
+.calendarPopup header {
+  position: static;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.calendarPopup h2 {
+  font-size: 1rem;
+}
+.calendarPopup button {
+  background: transparent;
+  color: var(--lime);
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+}
+.calendarPopup table {
+  width: 100%;
+  text-align: center;
+}
+.calendarPopup th {
+  color: #b8c2b6;
+  font-size: 0.8rem;
+}
+.calendarPopup [role='button'] {
+  padding: 5px;
+  min-width: 32px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.calendarPopup [data-selected] {
+  background: var(--lime);
+  color: #101510;
+}
+.calendarPopup [data-outside-month] {
+  opacity: 0.35;
+}
+.calendarPopup [data-focused] {
+  outline: 1px solid var(--lime);
+}
+.filterTray,
+.scheduleTools {
+  gap: 14px;
+}
+.filterTray > .searchBox,
+.filterTray > button {
+  min-height: 50px;
+}
+.filterTray > button svg {
+  transition: transform var(--normal);
+}
+.filterTray > button:hover svg {
+  transform: rotate(-65deg);
+}
+.filterTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.filterTags:empty {
+  display: none;
+}
+.filterTags button {
+  color: var(--lime);
+  border-radius: 99px;
+}
+.scrollMeter {
+  position: fixed;
+  top: 0;
+  inset-inline: 0;
+  height: 2px;
+  background: var(--lime);
+  transform-origin: right;
+  z-index: 100;
+  pointer-events: none;
+}
+.siteHeader.scrolled {
+  box-shadow: 0 5px 24px #0005;
+}
+.navIndicator {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 7px;
+  height: 2px;
+  background: var(--lime);
+}
+.mainNav a[aria-current]:after {
+  opacity: 0;
+}
+.routeEntrance,
+.exerciseGrid,
+.emptyState,
+.message,
+.centerPlay,
+.calendarPopup tbody {
+  animation: riseIn var(--route) var(--ease) both;
+}
+.heroLine {
+  display: block;
+  overflow: clip;
+  padding-block: 0.08em;
+  margin-block: -0.08em;
+}
+.heroLine > span,
+.heroLine > em {
+  display: block;
+  animation: headlineIn var(--reveal) var(--ease) both;
+}
+.heroLine:nth-child(2) > em {
+  animation-delay: var(--stagger);
+}
+.hero .actions {
+  animation: riseIn var(--reveal) var(--ease) 140ms both;
+}
+.controlRow .fieldTrigger {
+  min-height: 34px;
+  padding: 0 7px;
+  font-size: 13px;
+  gap: 3px;
+}
+.controlDeck:has([aria-expanded='true']) {
+  opacity: 1;
+  pointer-events: auto;
+}
+.btn svg,
+.sectionHead a svg,
+.controlRow button svg {
+  transition: transform var(--fast) var(--ease);
+}
+.btn:hover svg,
+.sectionHead a:hover svg {
+  transform: translateX(-3px);
+}
+button:active svg {
+  scale: 0.93;
+}
+@keyframes popupIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+}
+@keyframes riseIn {
+  from {
+    opacity: 0.45;
+    transform: translateY(7px);
+  }
+}
+@keyframes headlineIn {
+  from {
+    transform: translateY(105%);
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .exerciseCard:hover,
+  .areaCard:hover,
+  .trainerCard:hover {
+    rotate: var(--tilt, 0deg);
+    transition:
+      rotate var(--fast),
+      transform var(--normal);
+  }
+}
+@supports (animation-timeline: view()) {
+  .heroPhoto img {
+    animation: heroDrift linear both;
+    animation-timeline: view();
+    animation-range: exit 0% exit 100%;
+  }
+  @keyframes heroDrift {
+    to {
+      translate: 0 7%;
+      scale: 1.08;
+    }
+  }
+}
+@media (max-width: 900px) {
+  .mainNav.navOpen a {
+    animation: riseIn var(--normal) var(--ease) both;
+    animation-delay: calc(var(--i) * 35ms);
+  }
+  .navIndicator {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *:before,
+  *:after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .scrollMeter {
+    display: none;
+  }
+  .heroPhoto img {
+    animation: none !important;
+  }
+}
+
+.routeEntrance {
+  animation-fill-mode: backwards;
+}
+.routeDepart {
+  animation: depart 200ms var(--ease) both;
+}
+@keyframes depart {
+  to {
+    opacity: 0.78;
+    translate: 0 -3px;
+  }
+}
+.heroInner {
+  isolation: isolate;
+}
+.heroInner:before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset: 8% 0 12% 35%;
+  background: radial-gradient(ellipse, #c0ff3512, transparent 65%);
+  animation: breathe 6s ease-in-out infinite alternate;
+}
+@keyframes breathe {
+  to {
+    opacity: 0.45;
+    transform: scale(0.92);
+  }
+}
+.page input,
+.page textarea {
+  transition:
+    background var(--fast),
+    border-color var(--fast),
+    box-shadow var(--fast);
+}
+.page input:focus-visible,
+.page textarea:focus-visible {
+  box-shadow: 0 0 0 3px #bded4620;
+}
+.controlRow button[aria-pressed='true'] svg {
+  filter: drop-shadow(0 0 4px #bded4655);
+}
+.volumeGroup:focus-within,
+.volumeGroup:hover {
+  background: #283026;
+  border-radius: 6px;
+}
+.volumeGroup {
+  transition: background var(--fast);
+}
+.playerStatus:not(button):before {
+  content: '';
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-inline-end: 8px;
+  border: 2px solid #777;
+  border-top-color: var(--lime);
+  border-radius: 50%;
+  animation: turn 0.8s linear infinite;
+}
+@keyframes turn {
+  to {
+    rotate: 360deg;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .btn {
+    transition:
+      translate var(--fast),
+      box-shadow var(--normal);
+  }
+  .btn:hover {
+    translate: var(--mx, 0px) var(--my, -1px);
+    box-shadow: 0 6px 24px #b8e53c26;
+  }
+  .areaCard:hover,
+  .exerciseCard:hover,
+  .trainerCard:hover {
+    box-shadow: 0 6px 22px #b9f03415;
+  }
+}
+@media (max-width: 960px) {
+  .siteHeader .mainNav {
+    transition:
+      opacity var(--fast),
+      display var(--fast) allow-discrete;
+    opacity: 0;
+  }
+  .siteHeader .mainNav.navOpen {
+    opacity: 1;
+  }
+  @starting-style {
+    .siteHeader .mainNav.navOpen {
+      opacity: 0;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .heroInner:before,
+  .playerStatus:not(button):before,
+  .routeDepart {
+    animation: none !important;
+  }
+  .btn:hover {
+    translate: none;
+  }
+}
+
+:root {
+  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+}
+.heroLine b {
+  display: inline-block;
+  font-weight: inherit;
+  animation: headlineIn var(--reveal) var(--ease-enter) backwards;
+}
+.heroLine b + b {
+  animation-delay: var(--stagger);
+}
+.heroLine:nth-child(2) b {
+  animation-delay: 140ms;
+}
+.heroLine:nth-child(2) b + b {
+  animation-delay: 210ms;
+}
+.heroInner > p,
+.siteHeader .bar {
+  animation: riseIn var(--reveal) var(--ease-enter) backwards;
+}
+.heroInner > p {
+  animation-delay: var(--stagger);
+}
+.heroExplore svg {
+  animation: nudge 2s ease-in-out infinite;
+}
+@keyframes nudge {
+  50% {
+    translate: -2px -2px;
+  }
+}
+.fieldPopup[data-exiting] {
+  animation-timing-function: var(--ease-exit);
+}
+.fieldOption[data-selected] svg,
+.controlRow button[aria-pressed='true'] svg,
+.controlRow button:first-child svg {
+  animation: popMark var(--fast) var(--ease-enter);
+}
+@keyframes popMark {
+  from {
+    scale: 0.78;
+    opacity: 0.55;
+  }
+}
+.btn {
+  position: relative;
+  isolation: isolate;
+}
+.btn:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(
+      110deg,
+      transparent 25%,
+      #ffffff38,
+      transparent 70%
+    )
+    130% 0/260% 100%;
+  opacity: 0;
+  transition:
+    background-position 0.5s,
+    opacity var(--fast);
+}
+.btn:hover:before {
+  opacity: 1;
+  background-position: -30% 0;
+}
+@supports (animation-timeline: view()) {
+  .areaCard,
+  .trainerCard,
+  .exerciseCard,
+  .view-schedule article,
+  .view-plans article {
+    animation: cardArrival var(--reveal) var(--ease-enter) backwards;
+    animation-timeline: view();
+    animation-range: entry 0% entry 65%;
+  }
+  .grid > :nth-child(3n + 2) {
+    animation-range: entry 0% entry 75%;
+  }
+  .grid > :nth-child(3n) {
+    animation-range: entry 0% entry 85%;
+  }
+  @keyframes cardArrival {
+    from {
+      opacity: 0.7;
+      translate: 0 12px;
+      scale: 0.985;
+    }
+  }
+  .sectionHead {
+    animation: sectionArrival linear backwards;
+    animation-timeline: view();
+    animation-range: entry 0% entry 80%;
+  }
+  @keyframes sectionArrival {
+    from {
+      opacity: 0.6;
+      translate: 8px 0;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .heroExplore svg,
+  .heroLine b,
+  .sectionHead,
+  .areaCard,
+  .trainerCard,
+  .exerciseCard,
+  .view-schedule article,
+  .view-plans article {
+    animation: none !important;
+  }
+}

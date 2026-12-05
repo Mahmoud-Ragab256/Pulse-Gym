@@ -1,4 +1,5 @@
 'use client'
+import { Choice } from './fields'
 import { useState } from 'react'
 import { api } from './store'
 import { Player } from './player'
@@ -160,10 +161,11 @@ export function Manage({ kind }: { kind: string }) {
                         { id: 'Cancelled', name: 'ملغاة' },
                       ]
               field = (
-                <select
+                <Choice
                   required
+                  aria-label={fieldNames[k]}
                   value={value}
-                  onChange={(e) => set(e.target.value)}
+                  onValueChange={(next) => set(next)}
                 >
                   <option value="">اختر</option>
                   {options?.map((o: any) => (
@@ -171,7 +173,7 @@ export function Manage({ kind }: { kind: string }) {
                       {o.name || o.url}
                     </option>
                   ))}
-                </select>
+                </Choice>
               )
             } else if (['start', 'end', 'cutoff', 'cancelCutoff'].includes(k))
               field = (

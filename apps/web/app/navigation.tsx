@@ -1,4 +1,5 @@
 'use client'
+import { motion, useReducedMotion } from 'motion/react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Activity, Menu, X } from 'lucide-react'
@@ -21,6 +22,7 @@ const links = [
   ['/plans', 'العضويات'],
 ]
 export function Navigation() {
+  const reduced = useReducedMotion()
   const path = usePathname(),
     [open, setOpen] = useState(false),
     toggle = useRef<HTMLButtonElement>(null),
@@ -55,10 +57,11 @@ export function Navigation() {
           className={'mainNav ' + (open ? 'navOpen' : '')}
           aria-label="التنقل الرئيسي"
         >
-          {links.map(([url, title]) => (
+          {links.map(([url, title], index) => (
             <Link
               href={url}
               key={url}
+              style={{ '--i': index } as React.CSSProperties}
               onClick={() => setOpen(false)}
               aria-current={
                 (url === '/' ? path === '/' : path.startsWith(url))
@@ -67,6 +70,18 @@ export function Navigation() {
               }
             >
               {title}
+              {(url === '/' ? path === '/' : path.startsWith(url)) && (
+                <motion.i
+                  aria-hidden
+                  className="navIndicator"
+                  layoutId="active-navigation"
+                  transition={
+                    reduced
+                      ? { duration: 0 }
+                      : { type: 'spring', stiffness: 420, damping: 36 }
+                  }
+                />
+              )}
             </Link>
           ))}
         </nav>

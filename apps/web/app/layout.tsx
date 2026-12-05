@@ -8,7 +8,9 @@ import './redesign.css'
 import './media-ui.css'
 import './portal-ui.css'
 import { Logo, Navigation } from './navigation'
-import { Activity } from 'lucide-react'
+import './phase-two.css'
+import { ArabicFields } from './fields'
+import { ScrollMeter } from './motion'
 import { Providers } from './store'
 export const metadata = {
   title: 'PULSE GYM | نادي بَلس الرياضي',
@@ -19,19 +21,22 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     <html lang="ar" dir="rtl">
       <body>
         <Providers>
-          <Navigation />
-          {children}
-          <footer>
-            <div className="wrap">
-              <Logo />
-              <div className="footerLinks">
-                <Link href="/about">عن النادي</Link>
-                <Link href="/training-areas">مساحات التدريب</Link>
-                <Link href="/contact">تواصل معنا</Link>
+          <ArabicFields>
+            <ScrollMeter />
+            <Navigation />
+            {children}
+            <footer>
+              <div className="wrap">
+                <Logo />
+                <div className="footerLinks">
+                  <Link href="/about">عن النادي</Link>
+                  <Link href="/training-areas">مساحات التدريب</Link>
+                  <Link href="/contact">تواصل معنا</Link>
+                </div>
+                <small>نادي تجريبي · القاهرة، مصر</small>
               </div>
-              <small>نادي تجريبي · القاهرة، مصر</small>
-            </div>
-          </footer>
+            </footer>
+          </ArabicFields>
         </Providers>
       </body>
     </html>

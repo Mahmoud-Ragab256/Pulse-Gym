@@ -32,7 +32,8 @@ try {
     await page.waitForFunction(
       () => document.querySelector('video')?.currentTime > 0.15,
     )
-    await page.getByLabel('سرعة التشغيل').selectOption('1.5')
+    await page.locator('button[aria-label="سرعة التشغيل"]').click()
+    await page.getByRole('option').filter({ hasText: '1.5×' }).first().click()
     await page
       .getByLabel('موضع التشغيل')
       .fill(String(Math.floor(m.duration / 2)))
@@ -49,7 +50,8 @@ try {
     () => document.querySelectorAll('.grid .tile').length === 1,
   )
   await page.getByLabel('بحث باسم التمرين').fill('')
-  await page.getByLabel('كل المعدات').selectOption('دمبل')
+  await page.locator('button[aria-label="كل المعدات"]').click()
+  await page.getByRole('option').filter({ hasText: 'دمبل' }).first().click()
   await page.waitForFunction(
     () => document.querySelectorAll('.grid .tile').length === 3,
   )

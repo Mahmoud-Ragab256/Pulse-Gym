@@ -29,9 +29,16 @@ export default async function Home() {
             <i /> نادي بَلس الرياضي <span>/</span> القاهرة
           </div>
           <h1>
-            قوّتك تبدأ
-            <br />
-            <em>من هنا.</em>
+            <span className="heroLine">
+              <span>
+                <b>قوّتك</b> <b>تبدأ</b>
+              </span>
+            </span>
+            <span className="heroLine">
+              <em>
+                <b>من</b> <b>هنا.</b>
+              </em>
+            </span>
           </h1>
           <p>
             مساحة للتدريب، ومدربون بجانبك، وحصص تناسب إيقاعك.

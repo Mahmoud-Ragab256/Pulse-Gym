@@ -85,7 +85,12 @@ export async function journey(api, env) {
       .waitFor()
     await member.goto(base + '/dashboard/workouts/new')
     await member.getByLabel('اسم الخطة').fill('جلسة التحقق')
-    await member.getByLabel('إضافة تمرين').selectOption('push-up')
+    await member.locator('button[aria-label="إضافة تمرين"]').click()
+    await member
+      .getByRole('option')
+      .filter({ hasText: 'الضغط' })
+      .first()
+      .click()
     await member.getByRole('button', { name: 'حفظ الخطة' }).click()
     await member.getByRole('button', { name: 'بدء الجلسة' }).click()
     await member.reload()

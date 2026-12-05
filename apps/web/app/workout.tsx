@@ -1,4 +1,5 @@
 'use client'
+import { Choice } from './fields'
 import { useEffect, useState } from 'react'
 import { Player } from './player'
 import { api } from './store'
@@ -168,14 +169,14 @@ export function Workout({
           </div>
         </div>
       ))}
-      <select
+      <Choice
         aria-label="إضافة تمرين"
         value=""
-        onChange={(e) =>
+        onValueChange={(next) =>
           I([
             ...items,
             {
-              exerciseId: e.target.value,
+              exerciseId: next,
               sets: 3,
               reps: 10,
               rest: 60,
@@ -190,7 +191,7 @@ export function Workout({
             {e.name}
           </option>
         ))}
-      </select>
+      </Choice>
       <div className="actions">
         <button className="btn" onClick={save}>
           حفظ الخطة

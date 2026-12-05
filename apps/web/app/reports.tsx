@@ -1,4 +1,5 @@
 'use client'
+import { Choice, DateControl } from './fields'
 import { useState } from 'react'
 import { api } from './store'
 import { date, labels } from './scanner'
@@ -59,22 +60,22 @@ export function Reports({ kind, admin }: { kind: string; admin: boolean }) {
       <div className="row">
         <label>
           من{' '}
-          <input
-            type="date"
+          <DateControl
+            aria-label="من"
             value={from}
-            onChange={(e) => {
-              F(e.target.value)
+            onValueChange={(next) => {
+              F(next)
               P(1)
             }}
           />
         </label>
         <label>
           إلى{' '}
-          <input
-            type="date"
+          <DateControl
+            aria-label="إلى"
             value={to}
-            onChange={(e) => {
-              T(e.target.value)
+            onValueChange={(next) => {
+              T(next)
               P(1)
             }}
           />
@@ -205,10 +206,10 @@ export function MemberDetails({ id }: { id: string }) {
           حفظ الملاحظة
         </button>
         <p>
-          <select
+          <Choice
             aria-label="طلب عضوية للعضو"
             value=""
-            onChange={(e) => save('request', { planId: e.target.value })}
+            onValueChange={(next) => save('request', { planId: next })}
           >
             <option value="">طلب عضوية للعضو</option>
             {plans.data?.map((p: any) => (
@@ -216,7 +217,7 @@ export function MemberDetails({ id }: { id: string }) {
                 {p.name}
               </option>
             ))}
-          </select>
+          </Choice>
         </p>
         <p>{msg}</p>
       </details>

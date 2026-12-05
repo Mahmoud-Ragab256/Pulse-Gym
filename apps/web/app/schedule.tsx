@@ -1,4 +1,5 @@
 'use client'
+import { Choice, DateControl } from './fields'
 import Link from 'next/link'
 import { useState } from 'react'
 import { api } from './store'
@@ -52,16 +53,15 @@ export function Schedule({
           <button className="chip" aria-pressed={week} onClick={() => W(true)}>
             عرض الأسبوع
           </button>
-          <input
-            type="date"
+          <DateControl
             aria-label="تاريخ البداية"
             value={start}
-            onChange={(e) => S(e.target.value)}
+            onValueChange={(next) => S(next || key(new Date()))}
           />
-          <select
+          <Choice
             aria-label="المدرب"
             value={trainer}
-            onChange={(e) => T(e.target.value)}
+            onValueChange={(next) => T(next)}
           >
             <option value="">كل المدربين</option>
             {rows
@@ -74,17 +74,37 @@ export function Schedule({
                   {s.trainer.name}
                 </option>
               ))}
-          </select>
-          <select
+          </Choice>
+          <Choice
             aria-label="نوع الحصة"
             value={type}
-            onChange={(e) => Y(e.target.value)}
+            onValueChange={(next) => Y(next)}
           >
             <option value="">كل الحصص</option>
             {Array.from(new Set<string>(rows.map((s) => s.title))).map((t) => (
               <option key={t}>{t}</option>
             ))}
-          </select>
+          </Choice>
+        </div>
+      )}
+      {!sessionId && (trainer || type) && (
+        <div className="filterTags">
+          {trainer && (
+            <button onClick={() => T('')}>
+              إزالة {rows.find((s) => s.trainerId === trainer)?.trainer.name} ×
+            </button>
+          )}
+          {type && <button onClick={() => Y('')}>إزالة {type} ×</button>}
+          <button
+            onClick={() => {
+              T('')
+              Y('')
+              W(true)
+              S(key(new Date()))
+            }}
+          >
+            إعادة ضبط الفلاتر
+          </button>
         </div>
       )}
       {!list.length && <p>لا توجد حصص في الفترة المحددة.</p>}

@@ -1,3 +1,4 @@
+import { Choice } from './fields'
 import Link from 'next/link'
 import {
   Play,
@@ -112,11 +113,11 @@ export function Library({
           equipment: 'كل المعدات',
           level: 'كل المستويات',
         }).map(([k, text]) => (
-          <select
+          <Choice
             key={k}
             aria-label={text}
             value={filters[k] || ''}
-            onChange={(e) => setFilters({ ...filters, [k]: e.target.value })}
+            onValueChange={(next) => setFilters({ ...filters, [k]: next })}
           >
             <option value="">{text}</option>
             {Array.from(new Set(rows.map((e) => e[k as 'equipment']))).map(
@@ -124,7 +125,7 @@ export function Library({
                 <option key={o}>{o}</option>
               ),
             )}
-          </select>
+          </Choice>
         ))}
         <button
           title="إعادة ضبط الفلاتر"
@@ -134,11 +135,26 @@ export function Library({
           <RotateCcw size={18} />
         </button>
       </div>
+      <div className="filterTags">
+        {Object.entries({ ...filters, term })
+          .filter(([, v]) => v)
+          .map(([k, v]) => (
+            <button
+              key={k}
+              aria-label={'إزالة ' + v}
+              onClick={() =>
+                k === 'term' ? setTerm('') : setFilters({ ...filters, [k]: '' })
+              }
+            >
+              {v} ×
+            </button>
+          ))}
+      </div>
       <p className="resultCount" role="status">
         <SlidersHorizontal size={15} /> التمارين المطابقة <b>{out.length}</b>
       </p>
       {out.length ? (
-        <div className="grid exerciseGrid">
+        <div key={out.map((e) => e.id).join(',')} className="grid exerciseGrid">
           {out.map((e) => (
             <ExerciseCard key={e.id} exercise={e} />
           ))}

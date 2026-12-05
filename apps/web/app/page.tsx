@@ -1,3 +1,4 @@
+import {AreaCards} from './areas'
 import { Previews } from './previews'
 import Link from 'next/link'
 import {
@@ -10,11 +11,6 @@ import {
   UsersRound,
   Activity,
 } from 'lucide-react'
-const facilities = [
-  ['weights', 'منطقة الأوزان الحرة', 'قوة وتحكّم مع كل تكرار'],
-  ['strength', 'التدريب الوظيفي', 'حركة متكاملة للجسم'],
-  ['gym', 'صالة اللياقة', 'أجهزة متنوعة لتمرينك اليومي'],
-]
 export default async function Home() {
   const settings = await fetch(
     (process.env.API_INTERNAL_URL || 'http://127.0.0.1:4101/api') + '/settings',
@@ -72,48 +68,11 @@ export default async function Home() {
         </div>
         <div className="sectionHead">
           <h2>مساحات التدريب</h2>
-          <Link href="/about">
-            اكتشف النادي <ArrowLeft size={18} />
+          <Link href="/training-areas">
+            كل المساحات <ArrowLeft size={18} />
           </Link>
         </div>
-        <div className="grid">
-          {facilities.map(([img, name, sub], i) => {
-            const Icon = [Dumbbell, Activity, UsersRound][i]
-            return (
-              <Link href="/about" className="tile" key={img}>
-                <img src={'/' + img + '.jpg'} alt={name} />
-                <div className="tileBody">
-                  <Icon />
-                  <div>
-                    <h3>{name}</h3>
-                    <small>{sub}</small>
-                  </div>
-                  <ArrowUpLeft />
-                </div>
-              </Link>
-            )
-          })}
-        </div>
-      </section>
-      <section className="wrap section">
-        <h2>خطّط لتمرينك القادم</h2>
-        <div className="grid">
-          {[
-            ['/plans', 'العضويات', 'اختر بين العضوية الزمنية وباقات الزيارات.'],
-            ['/schedule', 'الحصص الجماعية', 'تعرّف على مواعيد الحصص والمدربين.'],
-            [
-              '/exercises',
-              'مكتبة التمارين',
-              'شاهد طريقة أداء الحركة خطوة بخطوة.',
-            ],
-          ].map(([u, t, d]) => (
-            <Link className="panel" key={u} href={u}>
-              <h3>{t}</h3>
-              <p>{d}</p>
-              <ArrowLeft />
-            </Link>
-          ))}
-        </div>
+        <AreaCards/>
       </section>
       <Previews />
     </main>

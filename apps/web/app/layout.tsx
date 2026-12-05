@@ -4,7 +4,8 @@ import '@fontsource/cairo/arabic-900.css'
 import '@fontsource/barlow-condensed/latin-800-italic.css'
 import './style.css'
 import Link from 'next/link'
-import { AccountLink } from './account-link'
+import './redesign.css'
+import { Logo,Navigation } from './navigation'
 import { Activity } from 'lucide-react'
 import { Providers } from './store'
 export const metadata = {
@@ -16,33 +17,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     <html lang="ar" dir="rtl">
       <body>
         <Providers>
-          <header>
-            <div className="bar">
-              <Link className="brand" href="/" dir="ltr">
-                <Activity /> PULSE<span>GYM</span>
-              </Link>
-              <nav>
-                {[
-                  ['/', 'الرئيسية'],
-                  ['/about', 'عن النادي'],
-                  ['/schedule', 'الحصص'],
-                  ['/trainers', 'المدربون'],
-                  ['/exercises', 'مكتبة التمارين'],
-                  ['/plans', 'العضويات'],
-                ].map(([url, t]) => (
-                  <Link key={url} href={url}>
-                    {t}
-                  </Link>
-                ))}
-              </nav>
-              <AccountLink />
-            </div>
-          </header>
+          <Navigation/>
           {children}
           <footer>
             <div className="wrap">
-              <b dir="ltr">PULSE GYM</b>
-              <a href="/contact">تواصل معنا</a>
+              <Logo/><div className="footerLinks"><Link href="/about">عن النادي</Link><Link href="/training-areas">مساحات التدريب</Link><Link href="/contact">تواصل معنا</Link></div>
               <small>نادي تجريبي · القاهرة، مصر</small>
             </div>
           </footer>

@@ -1,4 +1,4 @@
-import {AreaCards} from './areas'
+import { AreaCards } from './areas'
 import { Previews } from './previews'
 import Link from 'next/link'
 import {
@@ -21,7 +21,9 @@ export default async function Home() {
   return (
     <main>
       <section className="hero">
-        <div className="heroPhoto" />
+        <div className="heroPhoto" aria-hidden="true">
+          <img src="/training.jpg" alt="" fetchPriority="high" />
+        </div>
         <div className="wrap heroInner">
           <div className="eyebrow">
             <i /> نادي بَلس الرياضي <span>/</span> القاهرة
@@ -44,9 +46,9 @@ export default async function Home() {
               <CalendarDays size={18} /> جدول الحصص
             </Link>
           </div>
-          <div className="photoLabel" dir="ltr">
-            <Activity /> PULSE TRAINING CLUB
-          </div>
+          <Link className="heroExplore" href="/training-areas">
+            استكشف مساحات التدريب <ArrowUpLeft size={16} />
+          </Link>
         </div>
       </section>
       <div className="info">
@@ -72,7 +74,7 @@ export default async function Home() {
             كل المساحات <ArrowLeft size={18} />
           </Link>
         </div>
-        <AreaCards/>
+        <AreaCards />
       </section>
       <Previews />
     </main>

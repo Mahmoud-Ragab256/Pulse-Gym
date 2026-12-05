@@ -5,7 +5,9 @@ import '@fontsource/barlow-condensed/latin-800-italic.css'
 import './style.css'
 import Link from 'next/link'
 import './redesign.css'
-import { Logo,Navigation } from './navigation'
+import './media-ui.css'
+import './portal-ui.css'
+import { Logo, Navigation } from './navigation'
 import { Activity } from 'lucide-react'
 import { Providers } from './store'
 export const metadata = {
@@ -17,11 +19,16 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     <html lang="ar" dir="rtl">
       <body>
         <Providers>
-          <Navigation/>
+          <Navigation />
           {children}
           <footer>
             <div className="wrap">
-              <Logo/><div className="footerLinks"><Link href="/about">عن النادي</Link><Link href="/training-areas">مساحات التدريب</Link><Link href="/contact">تواصل معنا</Link></div>
+              <Logo />
+              <div className="footerLinks">
+                <Link href="/about">عن النادي</Link>
+                <Link href="/training-areas">مساحات التدريب</Link>
+                <Link href="/contact">تواصل معنا</Link>
+              </div>
               <small>نادي تجريبي · القاهرة، مصر</small>
             </div>
           </footer>

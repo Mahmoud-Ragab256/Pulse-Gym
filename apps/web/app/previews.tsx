@@ -49,7 +49,7 @@ export async function Previews() {
               }) +
                 ' · ' +
                 s.trainer.name,
-              '/schedule',
+              '/schedule/' + s.id,
             ]),
         ],
         [

@@ -7,12 +7,21 @@ import QRCode from 'qrcode'
 import { api, search } from './store'
 import { Reports, MemberDetails } from './reports'
 import { Manage } from './manage'
-import { Player } from './player'
+import { DecisionDialog, type Decision } from './decision'
+import { ClubPanel, Trainers, Stats } from './public-panels'
+import { Library, ExerciseDetail, SkeletonGrid } from './exercise-view'
 import { Schedule } from './schedule'
 import { downloadCard } from './card-download'
 import { printRecord } from './print'
 import { Workout } from './workout'
 import { Scanner, labels, date } from './scanner'
+const intro: Record<string, string> = {
+  exercises: 'شاهد الحركة، تعلّم خطواتها وأضفها إلى خطة تمرينك.',
+  plans: 'اختر المدة أو عدد الزيارات المناسب لجدولك.',
+  schedule: 'اختر اليوم والمدرب واحجز مقعدك.',
+  login: 'ادخل إلى عضويتك وحجوزاتك وخطط تدريبك.',
+  register: 'أنشئ حسابك لطلب عضوية وبدء التدريب.',
+}
 const titles: Record<string, string> = {
   plans: 'خطط العضوية',
   about: 'عن النادي',
@@ -112,6 +121,7 @@ export function Portal({ path }: { path: string }) {
       'staff/overview?q=' + encodeURIComponent(q) + '&page=' + page,
       { skip: !staff || !me.data || me.data.role === 'MEMBER' },
     )
+  const [decision, setDecision] = useState<Decision | null>(null)
   const loggingOut = useRef(false)
   const form = useForm<any>()
   useEffect(() => {
@@ -162,7 +172,12 @@ export function Portal({ path }: { path: string }) {
     </button>
   )
   const link = (u: string, t: string) => (
-    <Link className="chip" key={u} href={u}>
+    <Link
+      className="chip"
+      key={u}
+      href={u}
+      aria-current={'/' + path === u ? 'page' : undefined}
+    >
       {t}
     </Link>
   )
@@ -366,21 +381,23 @@ export function Portal({ path }: { path: string }) {
                     {m.status !== 'Pending' &&
                       button('تجديد العضوية', async () => {
                         const p = await act('manage/renew/' + m.id)
-                        if (
-                          p &&
-                          confirm(
-                            date(p.start) +
+                        if (p)
+                          setDecision({
+                            title: 'تأكيد تجديد العضوية',
+                            summary:
+                              date(p.start) +
                               ' — ' +
                               date(p.end) +
                               ' · ' +
                               p.amount / 100 +
                               ' ج.م.',
-                          )
-                        )
-                          await act('manage/renew/' + m.id, {
-                            confirm: true,
-                            expectedStart: p.start,
-                            expectedAmount: p.amount,
+                            accept: () => {
+                              void act('manage/renew/' + m.id, {
+                                confirm: true,
+                                expectedStart: p.start,
+                                expectedAmount: p.amount,
+                              })
+                            },
                           })
                       })}
                     {u.role === 'ADMIN' &&
@@ -402,19 +419,19 @@ export function Portal({ path }: { path: string }) {
                         .map(([action, t]) => (
                           <span key={action}>
                             {button(t, () =>
-                              act('staff/state/' + m.id, {
-                                action,
-                                ...(action === 'resume'
-                                  ? {
-                                      extensionDays: Number(
-                                        prompt(
-                                          'تمديد الصلاحية بعدد أيام',
-                                          '0',
-                                        ) || 0,
-                                      ),
-                                    }
-                                  : {}),
-                              }),
+                              action === 'resume'
+                                ? setDecision({
+                                    title: t,
+                                    summary: m.user.name,
+                                    days: true,
+                                    accept: (extensionDays) => {
+                                      void act('staff/state/' + m.id, {
+                                        action,
+                                        extensionDays,
+                                      })
+                                    },
+                                  })
+                                : act('staff/state/' + m.id, { action }),
                             )}
                           </span>
                         ))}
@@ -522,10 +539,13 @@ export function Portal({ path }: { path: string }) {
           {!sub && (
             <section className="panel">
               <h3>نشاطك التدريبي</h3>
-              <p>
-                خطط محفوظة {d.workouts.length} · جلسات مكتملة {d.history.length}{' '}
-                · تمارين مفضلة {d.favorites.length}
-              </p>
+              <Stats
+                values={[
+                  ['خطط محفوظة', d.workouts.length],
+                  ['جلسات مكتملة', d.history.length],
+                  ['تمارين مفضلة', d.favorites.length],
+                ]}
+              />
               {d.history.slice(0, 3).map((s: any) => (
                 <p key={s.id}>
                   {s.snapshot.name} · {date(s.createdAt)}
@@ -579,6 +599,9 @@ export function Portal({ path }: { path: string }) {
       content = (
         <>
           {content}
+          {decision && (
+            <DecisionDialog value={decision} close={() => setDecision(null)} />
+          )}
           <p>
             {button('تسجيل الخروج', async () => {
               loggingOut.current = true
@@ -593,7 +616,7 @@ export function Portal({ path }: { path: string }) {
           </p>
         </>
       )
-  } else if (catalog.isLoading) content = <p>جارٍ التحميل…</p>
+  } else if (catalog.isLoading) content = <SkeletonGrid />
   else if (catalog.isError)
     content = (
       <p>
@@ -603,25 +626,7 @@ export function Portal({ path }: { path: string }) {
   else {
     const rows = catalog.data || []
     if (root === 'about' || root === 'contact')
-      content = (
-        <div className="panel">
-          <img
-            style={{ width: '100%', maxHeight: 380, objectFit: 'cover' }}
-            src="/gym.jpg"
-            alt="صالة التدريب"
-          />
-          <h2>{rows.name}</h2>
-          <p>
-            {rows.location} · {rows.hours}
-          </p>
-          <p>
-            <a dir="ltr" href={'mailto:' + rows.contactEmail}>
-              {rows.contactEmail}
-            </a>
-          </p>
-          <small>معلومات فرع تجريبي.</small>
-        </div>
-      )
+      content = <ClubPanel info={rows} contact={root === 'contact'} />
     if (root === 'plans')
       content = (
         <div className="grid">
@@ -657,117 +662,72 @@ export function Portal({ path }: { path: string }) {
           ))}
         </div>
       )
-    if (root === 'trainers')
-      content = (
-        <div className="grid">
-          {rows
-            .filter((t: any) => !sub || t.slug === sub)
-            .map((t: any) => (
-              <Link className="panel" key={t.id} href={'/trainers/' + t.slug}>
-                <h2>{t.name}</h2>
-                <p>{t.specialty}</p>
-                {sub && <p>{t.bio}</p>}
-                <small>ملف مدرّب تجريبي</small>
-              </Link>
-            ))}
-        </div>
-      )
-    if (root === 'schedule') content = <Schedule rows={rows} act={act} />
+    if (root === 'trainers') {
+      if (sub) title = rows.find((t: any) => t.slug === sub)?.name || title
+      content = <Trainers rows={rows} slug={sub} />
+    }
+    if (root === 'schedule')
+      content = <Schedule rows={rows} act={act} sessionId={sub} />
     if (root === 'exercises') {
-      const e = rows.find((v: any) => v.slug === sub)
-      if (sub && e) {
-        title = e.name
+      const e = rows.find((x: any) => x.slug === sub)
+      if (!sub)
         content = (
-          <>
-            <Player media={e.media} />
-            <p>
-              {e.muscle} · {e.equipment} · {e.level}
-            </p>
-            <h2>خطوات الأداء</h2>
-            <ol>
-              {e.instructions.map((s: string) => (
-                <li key={s}>{s}</li>
-              ))}
-            </ol>
-            <h3>أثناء التمرين</h3>
-            <p>تحرّك بتحكّم وتجنّب الاندفاع أو حبس النفس. توقّف إذا شعرت بألم.</p>
-            <div className="row">
-              {button(
-                mine.data?.favorites.some((f: any) => f.exerciseId === e.id)
-                  ? 'إزالة من المفضلة'
-                  : 'حفظ في المفضلة',
-                () =>
-                  act('favorite/' + e.id, {
-                    enabled: !mine.data?.favorites.some(
-                      (f: any) => f.exerciseId === e.id,
-                    ),
-                  }),
-              )}
+          <Library
+            rows={rows}
+            term={term}
+            setTerm={(v) => dispatch(search(v))}
+            filters={filter}
+            setFilters={F}
+          />
+        )
+      else if (e) {
+        title = e.name
+        const favorite = mine.data?.favorites.some(
+          (f: any) => f.exerciseId === e.id,
+        )
+        content = (
+          <ExerciseDetail e={e} rows={rows}>
+            <div className="actionStack">
               {link(
                 '/dashboard/workouts/new?exercise=' + encodeURIComponent(e.id),
                 'أضف إلى خطة تمرين',
               )}
+              {button(favorite ? 'إزالة من المفضلة' : 'حفظ في المفضلة', () =>
+                act('favorite/' + e.id, { enabled: !favorite }),
+              )}
             </div>
-            <p>
-              <a href={e.media.source}>مصدر العرض · {e.media.creator}</a>
-            </p>
-          </>
+          </ExerciseDetail>
         )
-      } else {
-        const out = rows.filter(
-          (v: any) =>
-            v.name.includes(term) &&
-            Object.entries(filter).every(([k, f]) => !f || v[k] === f),
-        )
+      } else
         content = (
-          <>
-            <div className="row">
-              <input
-                aria-label="بحث باسم التمرين"
-                placeholder="ابحث عن تمرين…"
-                value={term}
-                onChange={(e) => dispatch(search(e.target.value))}
-              />
-              {Object.entries({
-                muscle: 'كل العضلات',
-                equipment: 'كل المعدات',
-                level: 'كل المستويات',
-              }).map(([k, t]) => (
-                <span key={k}>
-                  {select(
-                    k,
-                    rows.map((e: any) => e[k]),
-                    t,
-                  )}
-                </span>
-              ))}
-            </div>
-            <div className="grid">
-              {out.map((v: any) => (
-                <Link key={v.id} className="tile" href={'/exercises/' + v.slug}>
-                  <img src={v.media.poster} alt={v.name} />
-                  <div className="tileBody">
-                    <div>
-                      <h3>{v.name}</h3>
-                      <small>
-                        {v.muscle} · {v.equipment}{' '}
-                        {v.media.duration &&
-                          ' · ' + v.media.duration + ' ثانية'}
-                      </small>
-                    </div>
-                  </div>
-                </Link>
-              ))}
-            </div>
-            {!out.length && <p>لا توجد تمارين تطابق بحثك.</p>}
-          </>
+          <p>التمرين غير متاح. {link('/exercises', 'العودة للمكتبة')}</p>
         )
-      }
     }
   }
   return (
-    <main className="wrap page">
-      <h1>{title}</h1>
+    <main
+      className={
+        'wrap page ' +
+        (auth ? 'authPage ' : '') +
+        'view-' +
+        root +
+        (sub ? ' isDetail' : ' isIndex')
+      }
+    >
+      <div className="pageHead">
+        <div className="crumb">
+          <Link href="/">الرئيسية</Link> /{' '}
+          {sub ? (
+            <>
+              <Link href={'/' + root}>{titles[root]}</Link> / {title}
+            </>
+          ) : (
+            title
+          )}
+        </div>
+        <h1>{title}</h1>
+        {!sub && intro[root] && <p>{intro[root]}</p>}
+      </div>
       {content}
       {msg && (
         <p className="message" role="status">
